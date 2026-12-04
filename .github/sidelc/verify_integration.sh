@@ -40,11 +40,10 @@ reject_host() {
 }
 
 # Keep the runtime bundle, registration identity, source, and icon behavior aligned.
-require 'AppManager.shared.resign(hostApp, presentingViewController: self)' 'AltStore/My Apps/MyAppsViewController.swift'
 reject 'func patchMoreRAMInLiveContainer' 'AltStore/My Apps/MyAppsViewController.swift'
 reject 'func liveContainerGuestURL' 'AltStore/My Apps/MyAppsViewController.swift'
 reject 'isMoreRAMEnabled(forBundleIdentifier:' 'SideStore/Core/Operations/PipelineRunner.swift'
-require 'AppManager.shared.resign(installedApp, presentingViewController: self)' 'AltStore/My Apps/MyAppsViewController.swift'
+require 'AppManager.shared.resign(installedApp, alternateIconMode: alternateIconMode, presentingViewController: self)' 'AltStore/My Apps/MyAppsViewController.swift'
 require 'self.enableHostMoreRAM()' 'AltStore/My Apps/MyAppsViewController.swift'
 require 'UserDefaults.standard.isMemoryPermissionRequested(for: operation.bundleIdentifier)' 'SideStore/Core/Operations/PipelineRunner.swift'
 require 'try validateMemoryProfile(profile, for: targetAppBundle)' 'SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift'
