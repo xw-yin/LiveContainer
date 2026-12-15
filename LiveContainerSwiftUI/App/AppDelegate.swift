@@ -1,5 +1,6 @@
 import UIKit
 import SwiftUI
+import CryptoKit
 import Intents
 import SideStoreSupport
 
@@ -39,6 +40,31 @@ import SideStoreSupport
         }
         
         return true
+    }
+    
+    // SideStore source downloads run on a background URLSession created
+    // inside the guest; nsurlsessiond registers it under the host, so
+    // when a download finishes while everything is killed the system
+    // wakes us, not the guest. Recreate the session with the same
+    // identifier and move finished files into the shared app-group
+    // cache SideStore checks on its next download attempt.
+    // needs proper testing on device (kill-and-reopen recovery).
+    private var backgroundDownloadCompletionHandler: (() -> Void)?
+    private lazy var backgroundDownloadReceiver = BackgroundDownloadReceiver { [weak self] in
+        let handler = self?.backgroundDownloadCompletionHandler
+        self?.backgroundDownloadCompletionHandler = nil
+        if let handler {
+            DispatchQueue.main.async(execute: handler)
+        }
+    }
+
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        guard identifier == BackgroundDownloadReceiver.sessionIdentifier else {
+            completionHandler()
+            return
+        }
+        backgroundDownloadCompletionHandler = completionHandler
+        backgroundDownloadReceiver.activate()
     }
     
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
@@ -89,5 +115,47 @@ public class ViewAppIntentHandler: NSObject, ViewAppIntentHandling
     public func provideAppOptionsCollection(for intent: ViewAppIntent, with completion: @escaping (INObjectCollection<App>?, Error?) -> Void)
     {
         completion(INObjectCollection(items:[]), nil)
+    }
+}
+
+/// Minimal receiver for SideStore background downloads; see AppDelegate.
+final class BackgroundDownloadReceiver: NSObject, URLSessionDownloadDelegate {
+    static let sessionIdentifier = "com.SideStore.SideStore.background-download"
+
+    private let onFinishEvents: () -> Void
+    private lazy var session: URLSession = {
+        let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
+        configuration.sessionSendsLaunchEvents = true
+        configuration.isDiscretionary = false
+        return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+    }()
+
+    init(onFinishEvents: @escaping () -> Void) {
+        self.onFinishEvents = onFinishEvents
+        super.init()
+    }
+
+    func activate() {
+        _ = session
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        guard let url = downloadTask.originalRequest?.url,
+              let appGroupPath = LCSharedUtils.appGroupPath() else { return }
+        if let response = downloadTask.response as? HTTPURLResponse,
+           response.statusCode == 403 || response.statusCode == 404 {
+            return
+        }
+        let directory = appGroupPath.appendingPathComponent("BackgroundDownloads", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
+        let hex = digest.map { String(format: "%02x", $0) }.joined()
+        let destination = directory.appendingPathComponent(hex + ".ipa")
+        try? FileManager.default.removeItem(at: destination)
+        try? FileManager.default.moveItem(at: location, to: destination)
+    }
+
+    func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        onFinishEvents()
     }
 }
