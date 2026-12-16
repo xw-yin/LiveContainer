@@ -140,10 +140,13 @@ final class BackgroundDownloadReceiver: NSObject, URLSessionDownloadDelegate {
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        guard let url = downloadTask.originalRequest?.url,
+        // Restored tasks may have no originalRequest; SideStore stores
+        // the download URL in taskDescription for exactly this case.
+        guard let url = downloadTask.originalRequest?.url ?? downloadTask.taskDescription.flatMap(URL.init(string:)),
               let appGroupPath = LCSharedUtils.appGroupPath() else { return }
+        // Any non-2xx body is an error page, not an IPA; never cache it.
         if let response = downloadTask.response as? HTTPURLResponse,
-           response.statusCode == 403 || response.statusCode == 404 {
+           !(200..<300).contains(response.statusCode) {
             return
         }
         let directory = appGroupPath.appendingPathComponent("BackgroundDownloads", isDirectory: true)
