@@ -30,7 +30,7 @@ jobs:
     env:
       scheme: LiveContainer
       archive_path: archive
-      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '1066eb74d394ea076144895a3aa1f5f639d2c332' }}
+      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '919cd3800e0531dbbff374820c41068822ea1739' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
@@ -108,19 +108,20 @@ jobs:
           grep -Fq 'SideStoreMyAppsViewController_hook_viewDidload' "$GITHUB_WORKSPACE/SideStoreSupport/SideStoreHooks.m"
           if grep -Fq 'userLabel="OpenLC"' SideStoreBuild/AltStore/iOS/Main.storyboard; then exit 1; fi
           if grep -Fq 'configureEmbeddedVersionLabel' SideStoreBuild/AltStore/TabBarController.swift; then exit 1; fi
-          grep -Fq 'let cacheKey = "\(globallyUniqueID)-\(layoutWidth)"' SideStoreBuild/AltStore/News/NewsViewController.swift
+          grep -Fq 'collectionView.availableItemWidth' SideStoreBuild/AltStore/News/NewsViewController.swift
           grep -Fq 'viewWillTransition(to size:' SideStoreBuild/AltStore/News/NewsViewController.swift
           grep -Fq 'contentInsetAdjustmentBehavior = .never' SideStoreBuild/AltStore/News/NewsViewController.swift
           grep -Fq 'layout.sectionInsetReference = .fromContentInset' SideStoreBuild/AltStore/News/NewsViewController.swift
-          grep -Fq 'let maxHorizontalSafeArea = max(safeArea.left, safeArea.right)' SideStoreBuild/AltStore/News/NewsViewController.swift
-          grep -Fq 'collectionView.bounds.width - (maxHorizontalSafeArea * 2) - 32' SideStoreBuild/AltStore/News/NewsViewController.swift
-          grep -Fq 'collectionView.bounds.width - (maxHorizontalSafeArea * 2) - 32' 'SideStoreBuild/AltStore/My Apps/MyAppsViewController.swift'
+          grep -Fq 'applyHorizontalMargins(from:' SideStoreBuild/AltStore/News/NewsViewController.swift
+          grep -Fq 'func refreshHorizontalMargins()' SideStoreBuild/AltStore/News/NewsViewController.swift
+          grep -Fq 'applyHorizontalMargins(from:' 'SideStoreBuild/AltStore/My Apps/MyAppsViewController.swift'
+          grep -Fq 'UIDevice.current.userInterfaceIdiom == .phone' SideStoreBuild/AltStore/Extensions/UIView+ContentMargins.swift
           grep -Fq 'layout.sectionInsetReference = .fromContentInset' 'SideStoreBuild/AltStore/My Apps/MyAppsViewController.swift'
           grep -Fq 'section.contentInsets' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
           grep -Fq 'contentInsetsReference = .safeArea' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
           grep -Fq 'viewWillTransition(to size:' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
           grep -Fq 'setCollectionViewLayout(self.makeLayout(), animated: false)' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
-          grep -Fq 'cell.contentView.preservesSuperviewLayoutMargins = false' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
+          grep -Fq 'applyHorizontalMargins(from:' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
           grep -Fq 'layoutSection.contentInsets' SideStoreBuild/AltStore/Sources/AddSourceViewController.swift
           grep -Fq 'autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"' SideStoreBuild/AltStore/Settings/Settings.storyboard
           grep -Fq 'self.insetView.leadingAnchor.constraint(equalTo: self.safeAreaLayoutGuide.leadingAnchor, constant: 16)' SideStoreBuild/AltStore/Settings/InsetGroupTableViewCell.swift
