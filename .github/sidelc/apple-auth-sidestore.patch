@@ -1,7 +1,7 @@
 diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Anisette/AnisetteProvider.swift
 --- a/SideStore/Core/Anisette/AnisetteProvider.swift
 +++ b/SideStore/Core/Anisette/AnisetteProvider.swift
-@@ -1,95 +1,127 @@
+@@ -1,95 +1,121 @@
 -//
 -//  AnisetteProvider.swift
 -//  SideStore
@@ -10,7 +10,7 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 -//  Copyright © 2026 SideStore. All rights reserved.
 -//
 -
-+// Mac ADI login: bind server metadata, provisioning identity and returned data
++// Windows ADI login: bind server metadata, provisioning identity and returned data
 +// together. Never change the developer certificate when changing Anisette.
  import Foundation
  import SideSign
@@ -32,7 +32,7 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 +        let defaults = UserDefaults.standard
 +        guard !defaults.bool(forKey: AppleAnisetteLoginPolicy.migrationKey) else { return }
 +        defaults.useOnDeviceAnisette = false
-+        defaults.disableAnisetteRotation = true
++        defaults.disableAnisetteRotation = false
 +        defaults.menuAnisetteURL = AppConstants.Anisette.Servers.defaultServerURL
 +        var config = await AnisetteConfigManager.shared.loadConfig()
 +        if AppleAnisetteLoginPolicy.isLegacyIdentity(config.clientInfo) {
@@ -46,7 +46,7 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 +        SideSign.AnisetteDataManager.shared.clearCache()
 +        defaults.removeObject(forKey: AppleAnisetteLoginPolicy.identityKey)
 +        defaults.set(true, forKey: AppleAnisetteLoginPolicy.migrationKey)
-+        debugLog("[AppleLogin] Migrated remote Mac ADI settings; signing certificates were retained")
++        debugLog("[AppleLogin] Migrated remote Windows ADI settings; signing certificates were retained")
      }
  
 -    private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
@@ -74,12 +74,14 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 +        var seen = Set<String>()
 +        let candidates = ([selected] + configured + [AppConstants.Anisette.Servers.defaultServerURL,
 +                                                    AppConstants.Anisette.Servers.secondaryServerURL]).compactMap { value -> URL? in
-+            guard let url = URL(string: value), url.scheme == "https", let host = url.host,
-+                  host != "win.ani.sidestore.io", host != "ani.sidestore.io",
++            guard let url = URL(string: value), url.scheme == "https", url.host != nil,
 +                  seen.insert(value.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()).inserted else { return nil }
 +            return url
 +        }
-+        let servers = defaults.disableAnisetteRotation ? Array(candidates.prefix(1)) : candidates
++        // Windows ADI endpoints first (win.ani.sidestore.io is the default);
++        // rotation stays on so a dead host falls through to the next server.
++        let ordered = candidates.sorted { ($0.host == "win.ani.sidestore.io" ? 0 : 1) < ($1.host == "win.ani.sidestore.io" ? 0 : 1) }
++        let servers = defaults.disableAnisetteRotation ? Array(ordered.prefix(1)) : ordered
 +        guard !servers.isEmpty else { throw AnisetteError.noServersConfigured }
          let provider = SideSign.AnisetteDataManager.shared
 -        let existingBlob = AnisetteConfigManager.shared.anisetteAdiBlob.flatMap { Data(base64Encoded: $0) }
@@ -147,7 +149,7 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 +                defaults.menuAnisetteURL = server.absoluteString
 +                defaults.set(fingerprint, forKey: AppleAnisetteLoginPolicy.identityKey)
 +                if let blob = result.newAdiBlob { AnisetteConfigManager.shared.anisetteAdiBlob = blob.base64EncodedString() }
-+                debugLog("[AppleLogin] Mac ADI acquired from \(server.host ?? "server"); developer certificate unchanged")
++                debugLog("[AppleLogin] Windows ADI acquired from \(server.host ?? "server"); developer certificate unchanged")
 +                return result.data
 +            } catch is CancellationError { throw CancellationError() }
 +            catch {
@@ -167,10 +169,10 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 +// BEGIN APPLE ANISETTE LOGIN POLICY
 +// Authentication identity is independent from developer signing certificates.
 +enum AppleAnisetteLoginPolicy {
-+    static let migrationKey = "AppleLogin.macADI.v1"
++    static let migrationKey = "AppleLogin.windowsADI.v2"
 +    static let identityKey = "AppleLogin.remoteIdentity"
-+    static let macClientInfo = "<Mac15,7> <macOS;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
-+    static let macUserAgent = "AuthKit/1 (Macintosh; OS X 27.0) (com.apple.akd/1.0)"
++    static let windowsClientInfo = "<PC> <Windows;6.2(0,0);9200> <com.apple.AuthKit/1 (com.apple.iTunes/12.12.4.1)>"
++    static let windowsUserAgent = "akd/1.0 CFNetwork/808.1.4"
 +
 +    struct Identity: Equatable {
 +        let clientInfo: String
@@ -181,30 +183,22 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
      }
 +    enum IdentityError: LocalizedError {
 +        case unsupportedServerIdentity
-+        var errorDescription: String? { "This Anisette server did not advertise a Mac identity. Choose a Mac ADI server." }
++        var errorDescription: String? { "This Anisette server did not advertise a Windows identity. Choose a Windows ADI server." }
 +    }
 +    static func identity(clientInfo: String, userAgent: String) throws -> Identity {
++        // Only Windows client_info is accepted, passed through exactly as the
++        // server advertises it. Community servers run Android CoreADI; dressing
++        // that data in a Mac identity makes GrandSlam answer HTTP 503.
 +        let info = clientInfo.trimmingCharacters(in: .whitespacesAndNewlines)
 +        let lower = info.lowercased()
-+        guard lower.contains("mac"), !lower.contains("windows"), !lower.contains("android") else {
++        guard lower.contains("windows"), !lower.contains("mac"), !lower.contains("android") else {
 +            throw IdentityError.unsupportedServerIdentity
 +        }
-+        let pattern = "(?:Mac OS X|macOS);(\\d+)\\.(\\d+)"
-+        let regex = try NSRegularExpression(pattern: pattern, options: .caseInsensitive)
-+        if let match = regex.firstMatch(in: info, range: NSRange(info.startIndex..., in: info)),
-+           let majorRange = Range(match.range(at: 1), in: info), let minorRange = Range(match.range(at: 2), in: info),
-+           let major = Int(info[majorRange]), let minor = Int(info[minorRange]), major == 10, minor < 13 {
-+            return Identity(clientInfo: macClientInfo, userAgent: macUserAgent)
-+        }
-+        let agent = userAgent.trimmingCharacters(in: .whitespacesAndNewlines)
-+        guard !agent.lowercased().contains("windows"), !agent.lowercased().contains("android") else {
-+            throw IdentityError.unsupportedServerIdentity
-+        }
-+        return Identity(clientInfo: info, userAgent: agent.isEmpty ? macUserAgent : agent)
++        return Identity(clientInfo: info, userAgent: windowsUserAgent)
 +    }
 +    static func isLegacyIdentity(_ info: String) -> Bool {
 +        let lower = info.lowercased()
-+        return lower.contains("windows") || lower.contains("android") || lower.contains("pixel") || lower.contains("dt.xcode")
++        return lower.contains("mac") || lower.contains("android") || lower.contains("pixel") || lower.contains("dt.xcode")
 +    }
  }
 +// END APPLE ANISETTE LOGIN POLICY

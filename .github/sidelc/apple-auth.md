@@ -1,20 +1,24 @@
 # Apple login identity and clone signing
 
 The Apple login overlays apply after the existing host-memory overlays. They
-adapt the Mac ADI approach from SideStore PR #1683 without importing its Windows
-identity rewriting, changing the signing API, or replacing the signer dependency.
+use the Windows ADI identity (SideSign f4e8df8) without changing the signing
+API or replacing the signer dependency. The earlier Mac ADI approach (adapted
+from SideStore PR #1683) was retired 2026-12-24: community anisette servers run
+Android CoreADI, and advertising a Mac identity over Android ADI data makes
+GrandSlam answer HTTP 503.
 
 ## Login
 
-- A one-time migration selects remote Mac ADI, disables automatic rotation and
-  discards the old ADI provisioning blob. It preserves the installation/device
+- A one-time migration (v2) selects remote Windows ADI, re-enables automatic
+  rotation and discards the old ADI provisioning blob and identity cache. It preserves the installation/device
   identifier, account, developer certificate and private key. Legacy identity
   overrides are cleared without deleting other Anisette configuration fields.
 - Legacy on-device Anisette (ODA) is fully deprecated and bypassed; all requests
-  route through stable remote Mac ADI endpoints.
-- Every remote server attempt fetches that server's client information. Old
-  macOS 10.12 identities are upgraded to the modern Mac identity; Windows/Android
-  metadata is rejected instead of being mixed with Mac provisioning.
+  route through remote Windows ADI endpoints, win.ani.sidestore.io first.
+- Every remote server attempt fetches that server's client information. Only
+  Windows client_info is accepted and passed through exactly as advertised;
+  Mac/Android metadata is rejected. The user agent is aligned to
+  akd/1.0 CFNetwork/808.1.4.
 - The persisted ADI blob and remote cache are scoped to the selected server and
   resolved identity. A fallback does not inherit the first server's metadata.
 - GrandSlam and 2FA requests retain the negotiated client information and agent.

@@ -10,8 +10,8 @@ import FoundationNetworking
 struct HeaderSection { var userAgent = "fallback"; var authApp = "com.apple.gs.xcode.auth" }
 struct Headers { var grandSlam = HeaderSection(); var appleAuth = HeaderSection() }
 struct AnisetteData {
-    var clientInfo = AppleAnisetteLoginPolicy.macClientInfo
-    var userAgent = AppleAnisetteLoginPolicy.macUserAgent
+    var clientInfo = AppleAnisetteLoginPolicy.windowsClientInfo
+    var userAgent = AppleAnisetteLoginPolicy.windowsUserAgent
     var oneTimePassword = "test"; var machineID = "test"; var deviceID = "test"
     var localUserID = "test"; var routingInfo = "0"; var serialNumber = "test"
     var clientTime = "test"; var locale = "en_US"; var timeZone = "UTC"
@@ -64,24 +64,26 @@ struct Requests {
     static func main() async throws {
         var checks = 0
         func check(_ predicate: Bool) { precondition(predicate); checks += 1 }
-        for version in ["10.10.5", "10.11.6", "10.12.6"] {
-            let identity = try AppleAnisetteLoginPolicy.identity(clientInfo: "<MacBookPro> <Mac OS X;\(version)>", userAgent: "old")
-            check(identity.clientInfo == AppleAnisetteLoginPolicy.macClientInfo)
-            check(identity.userAgent == AppleAnisetteLoginPolicy.macUserAgent)
-        }
-        let current = try AppleAnisetteLoginPolicy.identity(clientInfo: "<Mac15,7> <macOS;27.0;build>", userAgent: "MacAgent")
-        check(current.clientInfo == "<Mac15,7> <macOS;27.0;build>")
-        check(current.userAgent == "MacAgent")
-        for invalid in ["", "<PC> <Windows;6.2>", "<Pixel 7> <Android;14>"] {
+        // Windows client_info passes through exactly as advertised; the user
+        // agent is aligned to the Windows akd agent regardless of advertisement.
+        let advertised = "<PC> <Windows;10.0(0,0);19045> <com.apple.AuthKit/1 (com.apple.iTunes/12.12.4.1)>"
+        let identity = try AppleAnisetteLoginPolicy.identity(clientInfo: advertised, userAgent: "old")
+        check(identity.clientInfo == advertised)
+        check(identity.userAgent == AppleAnisetteLoginPolicy.windowsUserAgent)
+        let current = try AppleAnisetteLoginPolicy.identity(clientInfo: AppleAnisetteLoginPolicy.windowsClientInfo, userAgent: "OtherAgent")
+        check(current.clientInfo == AppleAnisetteLoginPolicy.windowsClientInfo)
+        check(current.userAgent == AppleAnisetteLoginPolicy.windowsUserAgent)
+        for invalid in ["", "<Mac15,7> <macOS;27.0;build>", "<Pixel 7> <Android;14>"] {
             do {
                 _ = try AppleAnisetteLoginPolicy.identity(clientInfo: invalid, userAgent: "agent")
-                fatalError("Non-Mac identity must not become Windows or be silently accepted")
+                fatalError("Non-Windows identity must not be silently accepted")
             } catch { checks += 1 }
         }
         check(current.cacheKey(server: URL(string: "https://a.example")!) != current.cacheKey(server: URL(string: "https://b.example")!))
-        let other = try AppleAnisetteLoginPolicy.identity(clientInfo: current.clientInfo, userAgent: "OtherAgent")
+        let other = try AppleAnisetteLoginPolicy.identity(clientInfo: advertised, userAgent: "OtherAgent")
         check(current.cacheKey(server: URL(string: "https://a.example")!) != other.cacheKey(server: URL(string: "https://a.example")!))
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<Pixel 7> <Android;14>"))
+        check(AppleAnisetteLoginPolicy.isLegacyIdentity("<Mac15,7> <macOS;27.0;build>"))
         check(!AppleAnisetteLoginPolicy.isLegacyIdentity(current.clientInfo))
 
         check(SigningCertificateIdentity.preferredSerials(running: "AA", active: "BB", portal: ["aa", "bb"]) == ["AA", "BB"])
@@ -103,8 +105,8 @@ struct Requests {
         }
         let factory = Requests()
         let headers = factory.gsaHeaders(AnisetteData())
-        check(headers["X-MMe-Client-Info"] == AppleAnisetteLoginPolicy.macClientInfo)
-        check(headers["User-Agent"] == AppleAnisetteLoginPolicy.macUserAgent)
+        check(headers["X-MMe-Client-Info"] == AppleAnisetteLoginPolicy.windowsClientInfo)
+        check(headers["User-Agent"] == AppleAnisetteLoginPolicy.windowsUserAgent)
         let phone = try factory.phoneRequest(phone: "2", mode: "sms")
         check(phone.httpMethod == "PUT")
         check(phone.value(forHTTPHeaderField: "Content-Type") == "application/json")

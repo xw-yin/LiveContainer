@@ -476,10 +476,10 @@ index 4c3d34be..b35c471e 100644
 -        AnisetteServerItem(name: "SideStore (Windows ADI)", address: AppConstants.Anisette.Servers.defaultServerURL, isHidden: false),
 -        AnisetteServerItem(name: "Jkcoxson (Windows)", address: AppConstants.Anisette.Servers.secondaryServerURL, isHidden: false),
 -        AnisetteServerItem(name: "SideStore (.io)", address: "https://ani.sidestore.io", isHidden: false)
-+        AnisetteServerItem(name: "SideStore (New Mac ADI)", address: AppConstants.Anisette.Servers.defaultServerURL, isHidden: false),
-+        AnisetteServerItem(name: "Jkcoxson (Mac)", address: AppConstants.Anisette.Servers.secondaryServerURL, isHidden: false),
-+        AnisetteServerItem(name: "iLoader (Mac)", address: "https://ani.iloader.app", isHidden: false),
-+        AnisetteServerItem(name: "StikStore (Mac)", address: "https://ani.stikstore.app", isHidden: false)
++        AnisetteServerItem(name: "SideStore (Windows ADI)", address: AppConstants.Anisette.Servers.defaultServerURL, isHidden: false),
++        AnisetteServerItem(name: "Jkcoxson", address: AppConstants.Anisette.Servers.secondaryServerURL, isHidden: false),
++        AnisetteServerItem(name: "iLoader", address: "https://ani.iloader.app", isHidden: false),
++        AnisetteServerItem(name: "StikStore", address: "https://ani.stikstore.app", isHidden: false)
      ]
  
      public func loadLocalServers() -> [AnisetteServerItem] {
