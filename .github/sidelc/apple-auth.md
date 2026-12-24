@@ -15,10 +15,16 @@ GrandSlam answer HTTP 503.
   overrides are cleared without deleting other Anisette configuration fields.
 - Legacy on-device Anisette (ODA) is fully deprecated and bypassed; all requests
   route through remote Windows ADI endpoints, win.ani.sidestore.io first.
-- Every remote server attempt fetches that server's client information. Only
-  Windows client_info is accepted and passed through exactly as advertised;
-  Mac/Android metadata is rejected. The user agent is aligned to
-  akd/1.0 CFNetwork/808.1.4.
+- Every remote server attempt fetches that server's client information. A
+  Windows advertisement is passed through exactly; Mac/Android metadata or a
+  failed client_info fetch (e.g. a paused server answering 404) falls back to
+  the local Windows iTunes identity instead of aborting rotation — as of
+  2026-12-24 no community server advertises Windows and win.ani.sidestore.io
+  is down (502), so requiring advertisement made login impossible. The
+  identity sent to GrandSlam is always Windows; the user agent is aligned to
+  akd/1.0 CFNetwork/808.1.4. SideSign's dynamic negotiation likewise only
+  adopts a Windows advertisement. If every server fails, the error lists all
+  failures, not just the last host's.
 - The persisted ADI blob and remote cache are scoped to the selected server and
   resolved identity. A fallback does not inherit the first server's metadata.
 - GrandSlam and 2FA requests retain the negotiated client information and agent.

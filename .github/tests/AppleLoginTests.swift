@@ -67,20 +67,22 @@ struct Requests {
         // Windows client_info passes through exactly as advertised; the user
         // agent is aligned to the Windows akd agent regardless of advertisement.
         let advertised = "<PC> <Windows;10.0(0,0);19045> <com.apple.AuthKit/1 (com.apple.iTunes/12.12.4.1)>"
-        let identity = try AppleAnisetteLoginPolicy.identity(clientInfo: advertised, userAgent: "old")
+        let identity = AppleAnisetteLoginPolicy.identity(clientInfo: advertised, userAgent: "old")
         check(identity.clientInfo == advertised)
         check(identity.userAgent == AppleAnisetteLoginPolicy.windowsUserAgent)
-        let current = try AppleAnisetteLoginPolicy.identity(clientInfo: AppleAnisetteLoginPolicy.windowsClientInfo, userAgent: "OtherAgent")
+        let current = AppleAnisetteLoginPolicy.identity(clientInfo: AppleAnisetteLoginPolicy.windowsClientInfo, userAgent: "OtherAgent")
         check(current.clientInfo == AppleAnisetteLoginPolicy.windowsClientInfo)
         check(current.userAgent == AppleAnisetteLoginPolicy.windowsUserAgent)
+        // Non-Windows or missing advertisement (paused server, 404
+        // client_info) falls back to the local Windows identity; the
+        // identity sent to GrandSlam is never Mac/Android.
         for invalid in ["", "<Mac15,7> <macOS;27.0;build>", "<Pixel 7> <Android;14>"] {
-            do {
-                _ = try AppleAnisetteLoginPolicy.identity(clientInfo: invalid, userAgent: "agent")
-                fatalError("Non-Windows identity must not be silently accepted")
-            } catch { checks += 1 }
+            let fallback = AppleAnisetteLoginPolicy.identity(clientInfo: invalid, userAgent: "agent")
+            check(fallback.clientInfo == AppleAnisetteLoginPolicy.windowsClientInfo)
+            check(fallback.userAgent == AppleAnisetteLoginPolicy.windowsUserAgent)
         }
         check(current.cacheKey(server: URL(string: "https://a.example")!) != current.cacheKey(server: URL(string: "https://b.example")!))
-        let other = try AppleAnisetteLoginPolicy.identity(clientInfo: advertised, userAgent: "OtherAgent")
+        let other = AppleAnisetteLoginPolicy.identity(clientInfo: advertised, userAgent: "OtherAgent")
         check(current.cacheKey(server: URL(string: "https://a.example")!) != other.cacheKey(server: URL(string: "https://a.example")!))
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<Pixel 7> <Android;14>"))
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<Mac15,7> <macOS;27.0;build>"))

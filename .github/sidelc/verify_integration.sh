@@ -59,6 +59,8 @@ require 'static let windowsUserAgent = "akd/1.0 CFNetwork/808.1.4"' 'SideStore/C
 require 'defaults.disableAnisetteRotation = false' 'SideStore/Core/Anisette/AnisetteProvider.swift'
 reject 'host != "win.ani.sidestore.io"' 'SideStore/Core/Anisette/AnisetteProvider.swift'
 reject 'macClientInfo' 'SideStore/Core/Anisette/AnisetteProvider.swift'
+require 'client_info unavailable from' 'SideStore/Core/Anisette/AnisetteProvider.swift'
+require 'Ignoring non-Windows client_info' 'Dependencies/SideSign/Sources/Anisette/AnisetteDataManager.swift'
 require 'SigningCertificateIdentity.preferredSerials(' 'SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift'
 require 'if serialNumber.isEmpty || SigningCertificateIdentity.matches(cert.serialNumber, serialNumber)' 'SideStore/Core/Certificates/CertificateManager.swift'
 require 'private func performLoginRequest(' 'Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift'
