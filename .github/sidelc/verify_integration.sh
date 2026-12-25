@@ -60,6 +60,7 @@ require 'defaults.disableAnisetteRotation = false' 'SideStore/Core/Anisette/Anis
 reject 'host != "win.ani.sidestore.io"' 'SideStore/Core/Anisette/AnisetteProvider.swift'
 reject 'macClientInfo' 'SideStore/Core/Anisette/AnisetteProvider.swift'
 require 'client_info unavailable from' 'SideStore/Core/Anisette/AnisetteProvider.swift'
+require 'isAppleProvisioningThrottle' 'SideStore/Core/Anisette/AnisetteProvider.swift'
 require 'Ignoring non-Windows client_info' 'Dependencies/SideSign/Sources/Anisette/AnisetteDataManager.swift'
 require 'SigningCertificateIdentity.preferredSerials(' 'SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift'
 require 'if serialNumber.isEmpty || SigningCertificateIdentity.matches(cert.serialNumber, serialNumber)' 'SideStore/Core/Certificates/CertificateManager.swift'

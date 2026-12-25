@@ -54,7 +54,7 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 index 05c93cb6..44f9f320 100644
 --- a/SideStore/Core/Anisette/AnisetteProvider.swift
 +++ b/SideStore/Core/Anisette/AnisetteProvider.swift
-@@ -1,95 +1,149 @@
+@@ -1,95 +1,166 @@
 -//
 -//  AnisetteProvider.swift
 -//  SideStore
@@ -231,6 +231,16 @@ index 05c93cb6..44f9f320 100644
 +            catch {
 +                failures.append("\(server.host ?? "server"): \(error.localizedDescription)")
 +                debugLog("[AppleLogin] Anisette attempt failed for \(server.host ?? "server"): \(error.localizedDescription)")
++                // SPIM/PTM are fetched by this device directly from Apple,
++                // before the Anisette server is involved at all. A 503/401
++                // there is Apple throttling provisioning for this identity;
++                // rotating through every server just replays the same
++                // rejected request 23 times and extends the throttle.
++                // Stop at the first one and say so.
++                if AppleAnisetteLoginPolicy.isAppleProvisioningThrottle(error.localizedDescription) {
++                    throw DeveloperPortalError.invalidAnisetteData(
++                        cause: "Apple 暂时拒绝了设备 provisioning（SPIM/PTM 限流），与 Anisette 服务器无关，换服务器没用。请等 1–2 小时再登录一次，期间不要反复尝试。原始错误：\(error.localizedDescription)")
++                }
              }
 -        )
 -
@@ -280,6 +290,13 @@ index 05c93cb6..44f9f320 100644
 +    }
 +    static func isLegacyIdentity(_ info: String) -> Bool {
 +        info != clientInfo
++    }
++    // Errors from the device->Apple provisioning endpoints (SPIM fetch,
++    // PTM/TK finish). These never reach the Anisette server, so server
++    // rotation cannot fix them; retrying only deepens the throttle.
++    static func isAppleProvisioningThrottle(_ message: String) -> Bool {
++        message.contains("SPIM endpoint returned HTTP 503")
++            || message.contains("PTM/TK endpoint returned HTTP 401")
      }
  }
 +// END APPLE ANISETTE LOGIN POLICY

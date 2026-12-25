@@ -81,6 +81,11 @@ struct Requests {
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<Pixel 7> <Android;14>"))
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<PC> <Windows;6.2(0,0);9200>"))
         check(!AppleAnisetteLoginPolicy.isLegacyIdentity(current.clientInfo))
+        // Device->Apple provisioning throttles must stop server rotation:
+        // SPIM/PTM never reach the Anisette server.
+        check(AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("HTTP error (503): Apple SPIM endpoint returned HTTP 503"))
+        check(AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("HTTP error (401): Apple PTM/TK endpoint returned HTTP 401"))
+        check(!AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("请求超时。"))
 
         check(SigningCertificateIdentity.preferredSerials(running: "AA", active: "BB", portal: ["aa", "bb"]) == ["AA", "BB"])
         check(SigningCertificateIdentity.preferredSerials(running: "REVOKED", active: "BB", portal: ["bb"]) == ["BB"])
