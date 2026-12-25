@@ -51,10 +51,10 @@ index 9e83421c..ce568738 100644
          let resolvedDeviceID     = (udDeviceID?.isEmpty == false ? udDeviceID : fileConfig?.customDeviceID)
          let resolvedLocalUserID  = (udLocalUserID?.isEmpty == false ? udLocalUserID : fileConfig?.customLocalUserID)
 diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Anisette/AnisetteProvider.swift
-index 05c93cb6..c2174995 100644
+index 05c93cb6..44f9f320 100644
 --- a/SideStore/Core/Anisette/AnisetteProvider.swift
 +++ b/SideStore/Core/Anisette/AnisetteProvider.swift
-@@ -1,95 +1,131 @@
+@@ -1,95 +1,137 @@
 -//
 -//  AnisetteProvider.swift
 -//  SideStore
@@ -63,8 +63,10 @@ index 05c93cb6..c2174995 100644
 -//  Copyright © 2026 SideStore. All rights reserved.
 -//
 -
-+// Windows ADI login: bind server metadata, provisioning identity and returned data
-+// together. Never change the developer certificate when changing Anisette.
++// ADI login aligned with iLoader/isideload: one fixed client identity for
++// provisioning and GrandSlam, MD-LU derived from the identifier. Never
++// change the developer certificate when changing Anisette.
++import CryptoKit
  import Foundation
  import SideSign
  
@@ -99,7 +101,7 @@ index 05c93cb6..c2174995 100644
 +        SideSign.AnisetteDataManager.shared.clearCache()
 +        defaults.removeObject(forKey: AppleAnisetteLoginPolicy.identityKey)
 +        defaults.set(true, forKey: AppleAnisetteLoginPolicy.migrationKey)
-+        debugLog("[AppleLogin] Migrated remote Windows ADI settings; signing certificates were retained")
++        debugLog("[AppleLogin] Migrated remote ADI settings; signing certificates were retained")
      }
  
 -    private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
@@ -183,7 +185,7 @@ index 05c93cb6..c2174995 100644
 +                // this server is usable at all.
 +                let metadata = try? await SideSign.RemoteAnisetteDataProvider(serverURL: server).fetchClientInfo()
 +                if metadata == nil {
-+                    debugLog("[AppleLogin] client_info unavailable from \(server.host ?? "server"); using local Windows identity")
++                    debugLog("[AppleLogin] client_info unavailable from \(server.host ?? "server"); using local identity")
 +                }
 +                let identity = AppleAnisetteLoginPolicy.identity(clientInfo: metadata?.clientInfo ?? "",
 +                                                                 userAgent: metadata?.userAgent ?? "")
@@ -193,6 +195,14 @@ index 05c93cb6..c2174995 100644
 +                var headers = await AnisetteConfigManager.shared.makeRequestHeaders()
 +                headers.clientInfo = identity.clientInfo
 +                headers.userAgent = identity.userAgent
++                // isideload derives MD-LU as SHA256(identifier) and sends the
++                // device id as the lowercase UUID of the same 16 bytes; the
++                // placeholder MD-LU (...0001) and uppercase id do not match
++                // the identity the server provisions for.
++                var uuidBytes = identifier.uuid
++                let identifierBytes = withUnsafeBytes(of: &uuidBytes) { Data($0) }
++                headers.localUserID = SHA256.hash(data: identifierBytes).map { String(format: "%02x", $0) }.joined()
++                headers.deviceID = identifier.uuidString.lowercased()
 +                let blob = sameIdentity ? AnisetteConfigManager.shared.anisetteAdiBlob.flatMap { Data(base64Encoded: $0) } : nil
 +                let result = try await provider.fetchAnisetteData(mode: .remote(server: server), identifier: identifier,
 +                                                                 existingAdiBlob: blob, headers: headers)
@@ -210,7 +220,7 @@ index 05c93cb6..c2174995 100644
 +                defaults.menuAnisetteURL = server.absoluteString
 +                defaults.set(fingerprint, forKey: AppleAnisetteLoginPolicy.identityKey)
 +                if let blob = result.newAdiBlob { AnisetteConfigManager.shared.anisetteAdiBlob = blob.base64EncodedString() }
-+                debugLog("[AppleLogin] Windows ADI acquired from \(server.host ?? "server"); developer certificate unchanged")
++                debugLog("[AppleLogin] ADI acquired from \(server.host ?? "server"); developer certificate unchanged")
 +                return result.data
 +            } catch is CancellationError { throw CancellationError() }
 +            catch {
@@ -228,16 +238,22 @@ index 05c93cb6..c2174995 100644
 +            cause: "All \(servers.count) Anisette servers failed. " + failures.joined(separator: "; "))
 +    }
 +}
- 
--        return anisetteData
++
 +// BEGIN APPLE ANISETTE LOGIN POLICY
 +// Authentication identity is independent from developer signing certificates.
 +enum AppleAnisetteLoginPolicy {
-+    static let migrationKey = "AppleLogin.windowsADI.v2"
++    static let migrationKey = "AppleLogin.iloaderADI.v3"
 +    static let identityKey = "AppleLogin.remoteIdentity"
-+    static let windowsClientInfo = "<PC> <Windows;6.2(0,0);9200> <com.apple.AuthKit/1 (com.apple.iTunes/12.12.4.1)>"
-+    static let windowsUserAgent = "akd/1.0 CFNetwork/808.1.4"
-+
++    // The exact identity iLoader/isideload hardcodes (2026-12-03, "the
++    // server's is outdated"): community servers advertise stale Mac or
++    // Android client_info, and dressing Android CoreADI data in a Windows
++    // iTunes identity made Apple reject provisioning (HTTP 401 at
++    // midFinishProvisioning). One fixed current-Mac identity for both
++    // provisioning and GrandSlam is the path that works on device.
++    static let clientInfo = "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
++    static let userAgent = "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0"
+ 
+-        return anisetteData
 +    struct Identity: Equatable {
 +        let clientInfo: String
 +        let userAgent: String
@@ -245,23 +261,13 @@ index 05c93cb6..c2174995 100644
 +            server.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased() + "|" + clientInfo + "|" + userAgent
 +        }
 +    }
-+    static func identity(clientInfo: String, userAgent: String) -> Identity {
-+        // The identity sent to GrandSlam is always Windows. Community servers
-+        // run Android CoreADI and almost all advertise a Mac client_info (the
-+        // one Windows-advertising host may be down); dressing that data in a
-+        // Mac identity makes GrandSlam answer HTTP 503, while presenting it
-+        // under the local Windows iTunes identity is the path iLoader uses.
-+        // A server that does advertise Windows is passed through exactly.
-+        let info = clientInfo.trimmingCharacters(in: .whitespacesAndNewlines)
-+        let lower = info.lowercased()
-+        guard lower.contains("windows"), !lower.contains("mac"), !lower.contains("android") else {
-+            return Identity(clientInfo: windowsClientInfo, userAgent: windowsUserAgent)
-+        }
-+        return Identity(clientInfo: info, userAgent: windowsUserAgent)
++    static func identity(clientInfo advertised: String, userAgent advertisedAgent: String) -> Identity {
++        // Server advertisement is ignored on purpose; see above.
++        _ = (advertised, advertisedAgent)
++        return Identity(clientInfo: clientInfo, userAgent: userAgent)
 +    }
 +    static func isLegacyIdentity(_ info: String) -> Bool {
-+        let lower = info.lowercased()
-+        return lower.contains("mac") || lower.contains("android") || lower.contains("pixel") || lower.contains("dt.xcode")
++        info != clientInfo
      }
  }
 +// END APPLE ANISETTE LOGIN POLICY

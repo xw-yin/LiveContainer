@@ -1,30 +1,28 @@
 # Apple login identity and clone signing
 
-The Apple login overlays apply after the existing host-memory overlays. They
-use the Windows ADI identity (SideSign f4e8df8) without changing the signing
-API or replacing the signer dependency. The earlier Mac ADI approach (adapted
-from SideStore PR #1683) was retired 2026-12-24: community anisette servers run
-Android CoreADI, and advertising a Mac identity over Android ADI data makes
-GrandSlam answer HTTP 503.
+The Apple login overlays apply after the existing host-memory overlays. The
+identity is aligned with iLoader/isideload (2026-12-25): one hardcoded
+current-Mac client_info for provisioning and GrandSlam, MD-LU derived as
+SHA256(identifier), lowercase UUID device id. Earlier policies failed on
+device: Mac identity from stale server advertisements got GrandSlam HTTP 503,
+and a Windows iTunes identity over Android CoreADI data got HTTP 401 at
+midFinishProvisioning once adi.pb had been cleared and re-provisioning was
+required. The 401's root cause was in SideSign, not the identity alone: the
+remote provider sent the identifier hex-encoded while anisette-v3 servers
+Base64-decode it, so they provisioned ADI state for garbage bytes (fixed in
+SideSign f629566).
 
 ## Login
 
-- A one-time migration (v2) selects remote Windows ADI, re-enables automatic
+- A one-time migration (v3) selects remote ADI, re-enables automatic
   rotation and discards the old ADI provisioning blob and identity cache. It preserves the installation/device
   identifier, account, developer certificate and private key. Legacy identity
   overrides are cleared without deleting other Anisette configuration fields.
 - Legacy on-device Anisette (ODA) is fully deprecated and bypassed; all requests
-  route through remote Windows ADI endpoints, win.ani.sidestore.io first.
-- Every remote server attempt fetches that server's client information. A
-  Windows advertisement is passed through exactly; Mac/Android metadata or a
-  failed client_info fetch (e.g. a paused server answering 404) falls back to
-  the local Windows iTunes identity instead of aborting rotation — as of
-  2026-12-24 no community server advertises Windows and win.ani.sidestore.io
-  is down (502), so requiring advertisement made login impossible. The
-  identity sent to GrandSlam is always Windows; the user agent is aligned to
-  akd/1.0 CFNetwork/808.1.4. SideSign's dynamic negotiation likewise only
-  adopts a Windows advertisement. If every server fails, the error lists all
-  failures, not just the last host's.
+  route through remote endpoints, win.ani.sidestore.io first.
+- Server client_info advertisements are ignored (stale/outdated per
+  isideload); a failed client_info fetch does not abort rotation. If every
+  server fails, the error lists all failures, not just the last host's.
 - The persisted ADI blob and remote cache are scoped to the selected server and
   resolved identity. A fallback does not inherit the first server's metadata.
 - GrandSlam and 2FA requests retain the negotiated client information and agent.
