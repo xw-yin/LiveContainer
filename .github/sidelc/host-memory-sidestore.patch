@@ -49,7 +49,7 @@ index 8fe0cc03..dab4a4c5 100644
  	<key>NSLocationWhenInUseUsageDescription</key>
  	<string>SideStore uses location updates to keep background operations active.</string>
 diff --git a/AltStore/My Apps/MyAppsViewController.swift b/AltStore/My Apps/MyAppsViewController.swift
-index a63ce604..a19b6ecb 100644
+index 655cea6f..ef0816e0 100644
 --- a/AltStore/My Apps/MyAppsViewController.swift	
 +++ b/AltStore/My Apps/MyAppsViewController.swift	
 @@ -9,6 +9,7 @@
@@ -60,7 +60,7 @@ index a63ce604..a19b6ecb 100644
  import SwiftUI
  import MobileCoreServices
  import Combine
-@@ -1864,183 +1865,97 @@ private extension MyAppsViewController
+@@ -1958,183 +1959,97 @@ private extension MyAppsViewController
      }
      
      func enableMoreRAM(for installedApp: InstalledApp) {
@@ -329,7 +329,7 @@ index a63ce604..a19b6ecb 100644
      func enableJIT(for installedApp: InstalledApp) {
          AppManager.shared.enableJIT(for: installedApp) { result in
              DispatchQueue.main.async {
-@@ -2448,33 +2363,22 @@ extension MyAppsViewController
+@@ -2541,33 +2456,22 @@ extension MyAppsViewController
              self.enableJIT(for: installedApp)
          }
          
@@ -377,7 +377,7 @@ index a63ce604..a19b6ecb 100644
          let backupAction = UIAction(title: NSLocalizedString("Create Backup", comment: ""), image: UIImage(systemName: "doc.on.doc")) { (action) in
              self.backup(installedApp)
          }
-@@ -2631,11 +2535,6 @@ extension MyAppsViewController
+@@ -2724,11 +2628,6 @@ extension MyAppsViewController
                  actions.append(jitAction)
              }
              
@@ -389,7 +389,7 @@ index a63ce604..a19b6ecb 100644
              actions.append(changeIconMenu)
              
              if !backupSubmenuActions.isEmpty
-@@ -2674,6 +2573,7 @@ extension MyAppsViewController
+@@ -2767,6 +2666,7 @@ extension MyAppsViewController
              #endif
          }
          
@@ -398,7 +398,7 @@ index a63ce604..a19b6ecb 100644
          
          // Change the order of entries to make changes to how the context menu is displayed
 diff --git a/AltStore/zh-Hans.lproj/Localizable.strings b/AltStore/zh-Hans.lproj/Localizable.strings
-index a8da126f..92e5ee9e 100644
+index 5a05a199..225c07b6 100644
 --- a/AltStore/zh-Hans.lproj/Localizable.strings
 +++ b/AltStore/zh-Hans.lproj/Localizable.strings
 @@ -2316,6 +2316,31 @@
@@ -466,20 +466,18 @@ index d3640308..05c93cb6 100644
              throw AnisetteError.noServersConfigured
          }
 diff --git a/SideStore/Core/Anisette/AnisetteServersManager.swift b/SideStore/Core/Anisette/AnisetteServersManager.swift
-index 4c3d34be..b35c471e 100644
+index 5da53212..bb99b7d0 100644
 --- a/SideStore/Core/Anisette/AnisetteServersManager.swift
 +++ b/SideStore/Core/Anisette/AnisetteServersManager.swift
-@@ -56,9 +56,10 @@ public actor AnisetteServersManager {
-     // MARK: - Local Persistence & In-Memory Caching
+@@ -57,8 +57,9 @@ public actor AnisetteServersManager {
  
      public static let defaultInitialServers: [AnisetteServerItem] = [
--        AnisetteServerItem(name: "SideStore (Windows ADI)", address: AppConstants.Anisette.Servers.defaultServerURL, isHidden: false),
+         AnisetteServerItem(name: "SideStore (Windows ADI)", address: AppConstants.Anisette.Servers.defaultServerURL, isHidden: false),
 -        AnisetteServerItem(name: "Jkcoxson (Windows)", address: AppConstants.Anisette.Servers.secondaryServerURL, isHidden: false),
 -        AnisetteServerItem(name: "SideStore (.io)", address: "https://ani.sidestore.io", isHidden: false)
-+        AnisetteServerItem(name: "SideStore (New Mac ADI)", address: AppConstants.Anisette.Servers.defaultServerURL, isHidden: false),
-+        AnisetteServerItem(name: "Jkcoxson (Mac)", address: AppConstants.Anisette.Servers.secondaryServerURL, isHidden: false),
-+        AnisetteServerItem(name: "iLoader (Mac)", address: "https://ani.iloader.app", isHidden: false),
-+        AnisetteServerItem(name: "StikStore (Mac)", address: "https://ani.stikstore.app", isHidden: false)
++        AnisetteServerItem(name: "Jkcoxson", address: AppConstants.Anisette.Servers.secondaryServerURL, isHidden: false),
++        AnisetteServerItem(name: "iLoader", address: "https://ani.iloader.app", isHidden: false),
++        AnisetteServerItem(name: "StikStore", address: "https://ani.stikstore.app", isHidden: false)
      ]
  
      public func loadLocalServers() -> [AnisetteServerItem] {
@@ -496,7 +494,7 @@ index 4c3d34be..b35c471e 100644
          }
  
 diff --git a/SideStore/Core/Enterprise/EnterpriseAppSigner.swift b/SideStore/Core/Enterprise/EnterpriseAppSigner.swift
-index c96b254d..c81d2493 100644
+index 77967ab0..d9fb038c 100644
 --- a/SideStore/Core/Enterprise/EnterpriseAppSigner.swift
 +++ b/SideStore/Core/Enterprise/EnterpriseAppSigner.swift
 @@ -17,6 +17,7 @@ struct EnterpriseAppSigner: Sendable {
@@ -562,7 +560,7 @@ index e5daa629..48b3def7 100644
      var targetAppBundle: ALTApplication?
  
 diff --git a/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift b/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
-index 3cac441a..14d8723a 100644
+index e02cb691..39819806 100644
 --- a/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
 +++ b/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
 @@ -33,6 +33,10 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
@@ -722,7 +720,7 @@ index 3cac441a..14d8723a 100644
 +        }
 +
          guard let allowedFeatures = team.type.allowedFeatures else {
-             throw OperationError.invalidParameters("Cannot update features for unknown team type.")
+             throw OperationError.invalidParameters(NSLocalizedString("Cannot update features for unknown team type.", comment: ""))
          }
 @@ -285,6 +394,9 @@ private extension FetchProvisioningProfilesOperation{
              return appID 
@@ -747,7 +745,7 @@ index 3cac441a..14d8723a 100644
                  throw originalError
              }
 diff --git a/SideStore/Core/Operations/PipelineOperations/ResignAppOperation.swift b/SideStore/Core/Operations/PipelineOperations/ResignAppOperation.swift
-index 2445cb11..5043f23c 100644
+index 41377fb7..db9dd229 100644
 --- a/SideStore/Core/Operations/PipelineOperations/ResignAppOperation.swift
 +++ b/SideStore/Core/Operations/PipelineOperations/ResignAppOperation.swift
 @@ -38,6 +38,10 @@ final class ResignAppOperation: BasePipelineOperation<InstallAppOperationContext
@@ -762,7 +760,7 @@ index 2445cb11..5043f23c 100644
          
          self.setProgress(40)
 @@ -47,6 +51,8 @@ final class ResignAppOperation: BasePipelineOperation<InstallAppOperationContext
-             throw OperationError.invalidApp(reason: "Could not load resigned app bundle at '\(resignedAppURL.lastPathComponent)'")
+             throw OperationError.invalidApp(reason: String(format: NSLocalizedString("Could not load resigned app bundle at '%@'", comment: ""), resignedAppURL.lastPathComponent))
          }
          
 +        try validateMemorySignatures(in: resignedAppBundle)
@@ -817,7 +815,7 @@ index 2445cb11..5043f23c 100644
      }
      
 diff --git a/SideStore/Core/Operations/PipelineRunner.swift b/SideStore/Core/Operations/PipelineRunner.swift
-index a5bcdb94..fbc05f7f 100644
+index 49c1a34d..288d5f21 100644
 --- a/SideStore/Core/Operations/PipelineRunner.swift
 +++ b/SideStore/Core/Operations/PipelineRunner.swift
 @@ -420,7 +420,38 @@ final class PipelineRunner: Sendable

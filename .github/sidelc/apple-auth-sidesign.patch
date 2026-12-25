@@ -1,7 +1,34 @@
+diff --git a/Sources/Anisette/AnisetteDataManager.swift b/Sources/Anisette/AnisetteDataManager.swift
+index 1ae36e8..affc3d3 100644
+--- a/Sources/Anisette/AnisetteDataManager.swift
++++ b/Sources/Anisette/AnisetteDataManager.swift
+@@ -442,9 +442,18 @@ public final class AnisetteDataManager: @unchecked Sendable {
+         if case .remote(let serverURL) = resolvedMode {
+             if headers?.clientInfo == nil || headers?.clientInfo == Constants.Anisette.defaultClientInfo {
+                 if let info = try? await RemoteAnisetteDataProvider(serverURL: serverURL).fetchClientInfo() {
+-                    clientInfo = info.clientInfo
+-                    userAgent = info.userAgent
+-                    debugLog("[AnisetteDataManager] Using dynamically negotiated client_info from \(serverURL.absoluteString): \(clientInfo)")
++                    // Only adopt a Windows advertisement. Community servers
++                    // mostly advertise Mac identities over Android CoreADI
++                    // data, which GrandSlam rejects with HTTP 503; keep the
++                    // local Windows default instead of negotiating down.
++                    let advertised = info.clientInfo.lowercased()
++                    if advertised.contains("windows"), !advertised.contains("mac"), !advertised.contains("android") {
++                        clientInfo = info.clientInfo
++                        userAgent = info.userAgent
++                        debugLog("[AnisetteDataManager] Using dynamically negotiated client_info from \(serverURL.absoluteString): \(clientInfo)")
++                    } else {
++                        debugLog("[AnisetteDataManager] Ignoring non-Windows client_info from \(serverURL.absoluteString); keeping Windows identity")
++                    }
+                 }
+             }
+         }
 diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPortal/Authentication.swift
+index 0ce00cd..01edbeb 100644
 --- a/Sources/DeveloperPortal/Authentication.swift
 +++ b/Sources/DeveloperPortal/Authentication.swift
-@@ -372,7 +372,7 @@
+@@ -372,7 +372,7 @@ public extension DeveloperPortal {
  
          let (data, response): (Data, URLResponse)
          do {
@@ -10,18 +37,18 @@ diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPor
          } catch {
              debugLog("[SideSign] sendAuthenticationRequest network error: \(error)")
              throw error
-@@ -380,6 +380,10 @@
- 
+@@ -381,6 +381,10 @@ public extension DeveloperPortal {
          let httpResponse = response as? HTTPURLResponse
          let statusCode = httpResponse?.statusCode ?? 0
-+
+ 
 +        if statusCode == 429 {
 +            throw ServerError.badServerResponse(reason: "Apple has rate-limited sign-in (HTTP 429). Wait before retrying; changing Anisette or signing certificates is not required.", jsonPayload: "")
 +        }
- 
++
          guard !data.isEmpty else {
              debugLog("[SideSign] Auth endpoint returned 0 bytes (HTTP \(statusCode))")
-@@ -722,7 +726,7 @@
+             throw ServerError.badServerResponse(reason: "Auth endpoint returned empty response (0 bytes)", jsonPayload: "0 bytes")
+@@ -722,7 +726,7 @@ public extension DeveloperPortal {
              verboseLog("[SideSign] sendTrustedDevice2FACodeRequest HTTP headers: \(prettyJSONString(from: sanitizeHeadersForLogging(allHeaders)))")
          }
  
@@ -30,7 +57,7 @@ diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPor
          let httpResponse = response as? HTTPURLResponse
          let statusCode = httpResponse?.safeStatusCode ?? 0
          try throwIfXMLUIErrorAlert(in: data, statusCode: statusCode, actionName: "sendTrustedDevice2FACodeRequest")
-@@ -749,22 +753,22 @@
+@@ -749,22 +753,22 @@ public extension DeveloperPortal {
              return "1"
          }()
  
@@ -64,7 +91,7 @@ diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPor
          let httpResponse = response as? HTTPURLResponse
          let statusCode = httpResponse?.safeStatusCode ?? 0
  
-@@ -852,7 +856,7 @@
+@@ -852,7 +856,7 @@ public extension DeveloperPortal {
          }
  
          debugLog("[SideSign] Verifying trusted device security code...")
@@ -73,7 +100,7 @@ diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPor
          let verifyHttpResponse = verifyResponse as? HTTPURLResponse
          let verifyStatusCode = verifyHttpResponse?.safeStatusCode ?? 0
  
-@@ -876,7 +880,7 @@
+@@ -876,7 +880,7 @@ public extension DeveloperPortal {
          }
  
          debugLog("[SideSign] Verifying secondary security code...")
@@ -82,7 +109,7 @@ diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPor
          let verifyHttpResponse = verifyResponse as? HTTPURLResponse
          let verifyStatusCode = verifyHttpResponse?.safeStatusCode ?? 0
  
-@@ -951,7 +955,7 @@
+@@ -951,7 +955,7 @@ public extension DeveloperPortal {
              "Accept": "application/x-buddyml",
              "Accept-Language": "en-us",
              "Content-Type": "application/x-plist",
@@ -91,7 +118,7 @@ diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPor
              "X-Apple-App-Info": h.grandSlam.authApp,
              "X-Xcode-Version": context.xcodeVersion,
              "X-Apple-Identity-Token": encodedIdentityToken,
-@@ -971,8 +975,40 @@
+@@ -971,8 +975,40 @@ public extension DeveloperPortal {
          return request
      }
  
@@ -133,9 +160,10 @@ diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPor
 +}
 +// END APPLE LOGIN REQUEST POLICY
 diff --git a/Sources/DeveloperPortal/DeveloperPortalAPI.swift b/Sources/DeveloperPortal/DeveloperPortalAPI.swift
+index dfea7cc..a4b2086 100644
 --- a/Sources/DeveloperPortal/DeveloperPortalAPI.swift
 +++ b/Sources/DeveloperPortal/DeveloperPortalAPI.swift
-@@ -255,8 +255,13 @@
+@@ -255,8 +255,13 @@ public final class DeveloperPortal: DeveloperPortalAPI, Sendable {
  
      let session: URLSession
  

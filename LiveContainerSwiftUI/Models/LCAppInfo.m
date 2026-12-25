@@ -6,6 +6,7 @@
 #import "LCAppInfo.h"
 #import "LCUtils.h"
 #import "../../LiveContainer/LCSharedUtils.h"
+#import "../../LiveContainer/Localization.h"
 
 
 @implementation LCAppInfo
@@ -105,7 +106,7 @@
     } else if (_infoPlist[@"CFBundleExecutable"]) {
         return _infoPlist[@"CFBundleExecutable"];
     } else {
-        return @"App Corrupted, Please Reinstall This App";
+        return @"App Corrupted, Please Reinstall This App".loc;
     }
 }
 
@@ -117,7 +118,7 @@
     if(version) {
         return version;
     } else {
-        return @"Unknown";
+        return @"lc.common.unknown".loc;
     }
 }
 
@@ -131,7 +132,7 @@
     if(ans) {
         return ans;
     } else {
-        return @"Unknown";
+        return @"lc.common.unknown".loc;
     }
 }
 
@@ -260,7 +261,7 @@
         @"IgnoreManifestScope": @YES,
         @"IsRemovable": @YES,
         @"Label": self.displayName,
-        @"PayloadDescription": [NSString stringWithFormat:@"Web Clip for launching %@ (%@) in LiveContainer", self.displayName, self.bundlePath.lastPathComponent],
+        @"PayloadDescription": [NSString stringWithFormat:@"Web Clip for launching %@ (%@) in LiveContainer".loc, self.displayName, self.bundlePath.lastPathComponent],
         @"PayloadDisplayName": self.displayName,
         @"PayloadIdentifier": self.bundleIdentifier,
         @"PayloadType": @"com.apple.webClip.managed",
@@ -272,7 +273,7 @@
     };
     return @{
         @"ConsentText": @{
-            @"default": [NSString stringWithFormat:@"This profile installs a web clip which opens %@ (%@) in LiveContainer", self.displayName, self.bundlePath.lastPathComponent]
+            @"default": [NSString stringWithFormat:@"This profile installs a web clip which opens %@ (%@) in LiveContainer".loc, self.displayName, self.bundlePath.lastPathComponent]
         },
         @"PayloadContent": @[payload],
         @"PayloadDescription": payload[@"PayloadDescription"],
@@ -301,7 +302,7 @@
     NSMutableDictionary *infoPlist = _infoPlist;
     if (!info) {
         [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
-        completetionHandler(NO, @"Info.plist not found");
+        completetionHandler(NO, @"Info.plist not found".loc);
         return;
     }
     NSFileManager* fm = NSFileManager.defaultManager;
@@ -342,7 +343,7 @@
         });
         is32bit = !has64bitSlice;
         if (isEncrypted) {
-            error = @"The app you tried to install is encrypted. Please provide decrypted app.";
+            error = @"The app you tried to install is encrypted. Please provide decrypted app.".loc;
         }
         if (error) {
             [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
@@ -445,7 +446,7 @@
             }
         });
         if (!error && (!hasARM64 || encrypted)) {
-            error = [NSString stringWithFormat:@"%@ requires a decrypted arm64 executable", name];
+            error = [NSString stringWithFormat:@"%@ requires a decrypted arm64 executable".loc, name];
         }
         if (!error && ![fm replaceItemAtURL:[NSURL fileURLWithPath:path] withItemAtURL:[NSURL fileURLWithPath:temporaryPath] backupItemName:nil options:0 resultingItemURL:nil error:&fileError]) {
             error = fileError.localizedDescription;

@@ -1,0 +1,14 @@
+/* Launch App shortcut (zh-Hant) */
+
+"Launch App" = "啟動應用程式";
+"Launch URL" = "啟動 URL";
+"This action directly launches an app in normal mode in LiveContainer. To get the launch URL, open LiveContainer, hold the app, tap \"Add to Home Screen\" -> \"Copy Launch URL\"" = "此操作會在 LiveContainer 中以普通模式直接啟動應用程式。要取得啟動 URL，請開啟 LiveContainer，長按應用程式，然後依序點按「加入主畫面」與「複製啟動 URL」。";
+"Failed to start extension %@. To use the Launch App shortcut, reinstall LiveContainer with LaunchAppExtension and ShareExtension installed. If you use SideStore, choose \"Keep App Extensions (Use Main Profile)\". If you use Impactor, choose \"Only Register Main Bundle\". For other sideloaders, select keep all extensions, i.e. DO NOT Remove any extension." = "啟動擴充功能失敗：%@。如需使用「啟動應用程式」捷徑，請重新安裝帶 LaunchAppExtension 和 ShareExtension 的 LiveContainer。若使用 SideStore，請選擇「Keep App Extensions (Use Main Profile)」；若使用 Impactor，請選擇「Only Register Main Bundle」；使用其他側載工具時請選擇保留全部擴充功能，即不要移除任何擴充功能。";
+"Not a livecontainer URL!" = "不是 livecontainer URL！";
+"lcSharedDefaults failed to initialize, because no app group was found. Did you sign LiveContainer correctly?" = "lcSharedDefaults 初始化失敗，找不到 App Group。LiveContainer 是否簽名正確？";
+"Not a livecontainer launch URL!" = "不是 livecontainer 啟動 URL！";
+"URLComponents failed to initialize." = "URLComponents 初始化失敗。";
+"No bundle-name parameter found." = "找不到 bundle-name 參數。";
+"Failed to find AppInfo!" = "找不到 AppInfo！";
+"Failed to load AppInfo!" = "載入 AppInfo 失敗！";
+"unable to construct new url" = "無法建立新的 URL";

@@ -1,7 +1,60 @@
+diff --git a/AltStore/Settings/SettingsViewController.swift b/AltStore/Settings/SettingsViewController.swift
+index 42fb266e..c91948e4 100644
+--- a/AltStore/Settings/SettingsViewController.swift
++++ b/AltStore/Settings/SettingsViewController.swift
+@@ -87,10 +87,13 @@ extension SettingsViewController
+         case enterpriseSigning      // row 13 - Enterprise Signing
+ 
+         static var allCases: [AdvancedSettingsRow] {
+-            var rows: [AdvancedSettingsRow] = [.sendFeedback, .refreshAttempts, .refreshSideJITServer, .pairingFileManagement]
+-            if !UserDefaults.standard.useOnDeviceAnisette {
+-                rows.append(.anisetteServers)
+-            }
++            var rows: [AdvancedSettingsRow] = [
++                .sendFeedback,
++                .refreshAttempts,
++                .refreshSideJITServer,
++                .pairingFileManagement,
++                .anisetteServers
++            ]
+             rows.append(contentsOf: [
+                 .connectionConfig,
+                 .networkDiscovery,
+diff --git a/SideStore/Core/Anisette/AnisetteConfigManager.swift b/SideStore/Core/Anisette/AnisetteConfigManager.swift
+index 9e83421c..ce568738 100644
+--- a/SideStore/Core/Anisette/AnisetteConfigManager.swift
++++ b/SideStore/Core/Anisette/AnisetteConfigManager.swift
+@@ -130,23 +130,9 @@ public actor AnisetteConfigManager {
+             return config
+         }()
+ 
+-        var resolvedClientInfo = (udClientInfo?.isEmpty == false ? udClientInfo : fileConfig?.clientInfo) ?? AppConstants.Anisette.defaultClientInfo
+-        if resolvedClientInfo.contains("Pixel") || resolvedClientInfo.contains("Android") || resolvedClientInfo.contains("MacBookPro18,3") || resolvedClientInfo.contains("macOS;26.6") || resolvedClientInfo.contains("dt.Xcode") {
+-            debugLog("[AnisetteConfigManager] Migrating legacy/blocked client_info to Windows default")
+-            resolvedClientInfo = AppConstants.Anisette.defaultClientInfo
+-            if udClientInfo != nil {
+-                ud.customAnisetteClientInfo = resolvedClientInfo
+-            }
+-        }
++        let resolvedClientInfo = (udClientInfo?.isEmpty == false ? udClientInfo : fileConfig?.clientInfo) ?? AppConstants.Anisette.defaultClientInfo
+ 
+-        var resolvedUserAgent = (udUserAgent?.isEmpty == false ? udUserAgent : fileConfig?.userAgent) ?? AppConstants.Anisette.defaultUserAgent
+-        if resolvedUserAgent.contains("Macintosh; Intel Mac OS X 26_6") || resolvedUserAgent.contains("OS X 26.6") || resolvedUserAgent.contains("dt.Xcode") {
+-            debugLog("[AnisetteConfigManager] Migrating legacy macOS/Xcode user agent to Windows default")
+-            resolvedUserAgent = AppConstants.Anisette.defaultUserAgent
+-            if udUserAgent != nil {
+-                ud.customAnisetteUserAgent = resolvedUserAgent
+-            }
+-        }
++        let resolvedUserAgent = (udUserAgent?.isEmpty == false ? udUserAgent : fileConfig?.userAgent) ?? AppConstants.Anisette.defaultUserAgent
+ 
+         let resolvedDeviceID     = (udDeviceID?.isEmpty == false ? udDeviceID : fileConfig?.customDeviceID)
+         let resolvedLocalUserID  = (udLocalUserID?.isEmpty == false ? udLocalUserID : fileConfig?.customLocalUserID)
 diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Anisette/AnisetteProvider.swift
+index 05c93cb6..44f9f320 100644
 --- a/SideStore/Core/Anisette/AnisetteProvider.swift
 +++ b/SideStore/Core/Anisette/AnisetteProvider.swift
-@@ -1,95 +1,127 @@
+@@ -1,95 +1,149 @@
 -//
 -//  AnisetteProvider.swift
 -//  SideStore
@@ -10,8 +63,10 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 -//  Copyright © 2026 SideStore. All rights reserved.
 -//
 -
-+// Mac ADI login: bind server metadata, provisioning identity and returned data
-+// together. Never change the developer certificate when changing Anisette.
++// ADI login aligned with iLoader/isideload: one fixed client identity for
++// provisioning and GrandSlam, MD-LU derived from the identifier. Never
++// change the developer certificate when changing Anisette.
++import CryptoKit
  import Foundation
  import SideSign
  
@@ -32,7 +87,7 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 +        let defaults = UserDefaults.standard
 +        guard !defaults.bool(forKey: AppleAnisetteLoginPolicy.migrationKey) else { return }
 +        defaults.useOnDeviceAnisette = false
-+        defaults.disableAnisetteRotation = true
++        defaults.disableAnisetteRotation = false
 +        defaults.menuAnisetteURL = AppConstants.Anisette.Servers.defaultServerURL
 +        var config = await AnisetteConfigManager.shared.loadConfig()
 +        if AppleAnisetteLoginPolicy.isLegacyIdentity(config.clientInfo) {
@@ -46,7 +101,7 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 +        SideSign.AnisetteDataManager.shared.clearCache()
 +        defaults.removeObject(forKey: AppleAnisetteLoginPolicy.identityKey)
 +        defaults.set(true, forKey: AppleAnisetteLoginPolicy.migrationKey)
-+        debugLog("[AppleLogin] Migrated remote Mac ADI settings; signing certificates were retained")
++        debugLog("[AppleLogin] Migrated remote ADI settings; signing certificates were retained")
      }
  
 -    private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
@@ -59,14 +114,14 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 -        guard !servers.isEmpty else {
 -            throw AnisetteError.noServersConfigured
 -        }
+-
+-        let lastServer = UserDefaults.standard.menuAnisetteURL
+-        let startIndex = servers.firstIndex(where: { $0.absoluteString == lastServer }) ?? 0
 +    static func fetch(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
 +        await migrateRemoteLoginIfNeeded()
 +        return try await fetchRemote()
 +    }
  
--        let lastServer = UserDefaults.standard.menuAnisetteURL
--        let startIndex = servers.firstIndex(where: { $0.absoluteString == lastServer }) ?? 0
--
 +    private static func fetchRemote() async throws -> ALTAnisetteData {
 +        let defaults = UserDefaults.standard
 +        let configured = await AnisetteServersManager.shared.getActiveServerURLs()
@@ -74,12 +129,14 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 +        var seen = Set<String>()
 +        let candidates = ([selected] + configured + [AppConstants.Anisette.Servers.defaultServerURL,
 +                                                    AppConstants.Anisette.Servers.secondaryServerURL]).compactMap { value -> URL? in
-+            guard let url = URL(string: value), url.scheme == "https", let host = url.host,
-+                  host != "win.ani.sidestore.io", host != "ani.sidestore.io",
++            guard let url = URL(string: value), url.scheme == "https", url.host != nil,
 +                  seen.insert(value.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()).inserted else { return nil }
 +            return url
 +        }
-+        let servers = defaults.disableAnisetteRotation ? Array(candidates.prefix(1)) : candidates
++        // Windows ADI endpoints first (win.ani.sidestore.io is the default);
++        // rotation stays on so a dead host falls through to the next server.
++        let ordered = candidates.sorted { ($0.host == "win.ani.sidestore.io" ? 0 : 1) < ($1.host == "win.ani.sidestore.io" ? 0 : 1) }
++        let servers = defaults.disableAnisetteRotation ? Array(ordered.prefix(1)) : ordered
 +        guard !servers.isEmpty else { throw AnisetteError.noServersConfigured }
          let provider = SideSign.AnisetteDataManager.shared
 -        let existingBlob = AnisetteConfigManager.shared.anisetteAdiBlob.flatMap { Data(base64Encoded: $0) }
@@ -117,19 +174,40 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 -                    default:
 -                        break
 -                    }
-+        var lastError: Error = AnisetteError.noServersConfigured
++        var failures: [String] = []
 +        for server in servers {
 +            try Task.checkCancellation()
 +            do {
 +                // Negotiate metadata for EACH attempt, not only the first host.
-+                let metadata = try await SideSign.RemoteAnisetteDataProvider(serverURL: server).fetchClientInfo()
-+                let identity = try AppleAnisetteLoginPolicy.identity(clientInfo: metadata.clientInfo, userAgent: metadata.userAgent)
++                // A missing/broken client_info endpoint (e.g. a paused server
++                // answering 404) must not abort rotation: fall back to the
++                // local Windows identity and let the data fetch decide whether
++                // this server is usable at all.
++                let metadata = try? await SideSign.RemoteAnisetteDataProvider(serverURL: server).fetchClientInfo()
++                if metadata == nil {
++                    debugLog("[AppleLogin] client_info unavailable from \(server.host ?? "server"); using local identity")
++                }
++                let identity = AppleAnisetteLoginPolicy.identity(clientInfo: metadata?.clientInfo ?? "",
++                                                                 userAgent: metadata?.userAgent ?? "")
 +                let fingerprint = identity.cacheKey(server: server)
-+                let sameIdentity = defaults.string(forKey: AppleAnisetteLoginPolicy.identityKey) == fingerprint
++                // Older builds keyed the fingerprint by server, so accept a
++                // stored "<server>|<identity>" value as the same identity
++                // instead of discarding the ADI blob one last time.
++                let storedFingerprint = defaults.string(forKey: AppleAnisetteLoginPolicy.identityKey)
++                let sameIdentity = storedFingerprint == fingerprint
++                    || storedFingerprint?.hasSuffix("|" + fingerprint) == true
 +                if !sameIdentity { provider.clearCache() }
 +                var headers = await AnisetteConfigManager.shared.makeRequestHeaders()
 +                headers.clientInfo = identity.clientInfo
 +                headers.userAgent = identity.userAgent
++                // isideload derives MD-LU as SHA256(identifier) and sends the
++                // device id as the lowercase UUID of the same 16 bytes; the
++                // placeholder MD-LU (...0001) and uppercase id do not match
++                // the identity the server provisions for.
++                var uuidBytes = identifier.uuid
++                let identifierBytes = withUnsafeBytes(of: &uuidBytes) { Data($0) }
++                headers.localUserID = SHA256.hash(data: identifierBytes).map { String(format: "%02x", $0) }.joined()
++                headers.deviceID = identifier.uuidString.lowercased()
 +                let blob = sameIdentity ? AnisetteConfigManager.shared.anisetteAdiBlob.flatMap { Data(base64Encoded: $0) } : nil
 +                let result = try await provider.fetchAnisetteData(mode: .remote(server: server), identifier: identifier,
 +                                                                 existingAdiBlob: blob, headers: headers)
@@ -147,11 +225,11 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 +                defaults.menuAnisetteURL = server.absoluteString
 +                defaults.set(fingerprint, forKey: AppleAnisetteLoginPolicy.identityKey)
 +                if let blob = result.newAdiBlob { AnisetteConfigManager.shared.anisetteAdiBlob = blob.base64EncodedString() }
-+                debugLog("[AppleLogin] Mac ADI acquired from \(server.host ?? "server"); developer certificate unchanged")
++                debugLog("[AppleLogin] ADI acquired from \(server.host ?? "server"); developer certificate unchanged")
 +                return result.data
 +            } catch is CancellationError { throw CancellationError() }
 +            catch {
-+                lastError = error
++                failures.append("\(server.host ?? "server"): \(error.localizedDescription)")
 +                debugLog("[AppleLogin] Anisette attempt failed for \(server.host ?? "server"): \(error.localizedDescription)")
              }
 -        )
@@ -159,89 +237,111 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 -        if let freshBlob = newAdiBlob {
 -            AnisetteConfigManager.shared.anisetteAdiBlob = freshBlob.base64EncodedString()
          }
-+        throw lastError
++        // Report every failure, not just the last server's: the final host in
++        // rotation is rarely the informative one.
++        throw DeveloperPortalError.invalidAnisetteData(
++            cause: "All \(servers.count) Anisette servers failed. " + failures.joined(separator: "; "))
 +    }
 +}
- 
--        return anisetteData
++
 +// BEGIN APPLE ANISETTE LOGIN POLICY
 +// Authentication identity is independent from developer signing certificates.
 +enum AppleAnisetteLoginPolicy {
-+    static let migrationKey = "AppleLogin.macADI.v1"
++    static let migrationKey = "AppleLogin.iloaderADI.v3"
 +    static let identityKey = "AppleLogin.remoteIdentity"
-+    static let macClientInfo = "<Mac15,7> <macOS;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
-+    static let macUserAgent = "AuthKit/1 (Macintosh; OS X 27.0) (com.apple.akd/1.0)"
-+
++    // The exact identity iLoader/isideload hardcodes (2026-12-03, "the
++    // server's is outdated"): community servers advertise stale Mac or
++    // Android client_info, and dressing Android CoreADI data in a Windows
++    // iTunes identity made Apple reject provisioning (HTTP 401 at
++    // midFinishProvisioning). One fixed current-Mac identity for both
++    // provisioning and GrandSlam is the path that works on device.
++    static let clientInfo = "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
++    static let userAgent = "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0"
+ 
+-        return anisetteData
 +    struct Identity: Equatable {
 +        let clientInfo: String
 +        let userAgent: String
 +        func cacheKey(server: URL) -> String {
-+            server.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased() + "|" + clientInfo + "|" + userAgent
++            // The server is deliberately not part of the identity: the ADI
++            // blob is the machine provisioning state, and discarding it
++            // whenever rotation lands on a different host re-provisions a
++            // new machine identity, which invalidates the stored Xcode
++            // token ("login expired" on the next refresh). One fixed
++            // identity + one blob must survive server switches.
++            _ = server
++            return clientInfo + "|" + userAgent
 +        }
-     }
-+    enum IdentityError: LocalizedError {
-+        case unsupportedServerIdentity
-+        var errorDescription: String? { "This Anisette server did not advertise a Mac identity. Choose a Mac ADI server." }
 +    }
-+    static func identity(clientInfo: String, userAgent: String) throws -> Identity {
-+        let info = clientInfo.trimmingCharacters(in: .whitespacesAndNewlines)
-+        let lower = info.lowercased()
-+        guard lower.contains("mac"), !lower.contains("windows"), !lower.contains("android") else {
-+            throw IdentityError.unsupportedServerIdentity
-+        }
-+        let pattern = "(?:Mac OS X|macOS);(\\d+)\\.(\\d+)"
-+        let regex = try NSRegularExpression(pattern: pattern, options: .caseInsensitive)
-+        if let match = regex.firstMatch(in: info, range: NSRange(info.startIndex..., in: info)),
-+           let majorRange = Range(match.range(at: 1), in: info), let minorRange = Range(match.range(at: 2), in: info),
-+           let major = Int(info[majorRange]), let minor = Int(info[minorRange]), major == 10, minor < 13 {
-+            return Identity(clientInfo: macClientInfo, userAgent: macUserAgent)
-+        }
-+        let agent = userAgent.trimmingCharacters(in: .whitespacesAndNewlines)
-+        guard !agent.lowercased().contains("windows"), !agent.lowercased().contains("android") else {
-+            throw IdentityError.unsupportedServerIdentity
-+        }
-+        return Identity(clientInfo: info, userAgent: agent.isEmpty ? macUserAgent : agent)
++    static func identity(clientInfo advertised: String, userAgent advertisedAgent: String) -> Identity {
++        // Server advertisement is ignored on purpose; see above.
++        _ = (advertised, advertisedAgent)
++        return Identity(clientInfo: clientInfo, userAgent: userAgent)
 +    }
 +    static func isLegacyIdentity(_ info: String) -> Bool {
-+        let lower = info.lowercased()
-+        return lower.contains("windows") || lower.contains("android") || lower.contains("pixel") || lower.contains("dt.xcode")
-+    }
++        info != clientInfo
+     }
  }
 +// END APPLE ANISETTE LOGIN POLICY
-diff --git a/SideStore/Core/Anisette/AnisetteConfigManager.swift b/SideStore/Core/Anisette/AnisetteConfigManager.swift
---- a/SideStore/Core/Anisette/AnisetteConfigManager.swift
-+++ b/SideStore/Core/Anisette/AnisetteConfigManager.swift
-@@ -130,23 +130,9 @@
-             return config
-         }()
- 
--        var resolvedClientInfo = (udClientInfo?.isEmpty == false ? udClientInfo : fileConfig?.clientInfo) ?? AppConstants.Anisette.defaultClientInfo
--        if resolvedClientInfo.contains("Pixel") || resolvedClientInfo.contains("Android") || resolvedClientInfo.contains("MacBookPro18,3") || resolvedClientInfo.contains("macOS;26.6") || resolvedClientInfo.contains("dt.Xcode") {
--            debugLog("[AnisetteConfigManager] Migrating legacy/blocked client_info to Windows default")
--            resolvedClientInfo = AppConstants.Anisette.defaultClientInfo
--            if udClientInfo != nil {
--                ud.customAnisetteClientInfo = resolvedClientInfo
--            }
--        }
+diff --git a/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift b/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift
+index 9412a17c..d54e6e66 100644
+--- a/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift
++++ b/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift
+@@ -79,31 +79,25 @@ final class CertificateProvisioningFlow: @unchecked Sendable {
+         let portalCertificates = try await DeveloperPortalProxy.shared.fetchCertificates(team: team)
+         self.portalCertificates = portalCertificates
+         
+-        let mainBundleCertSerial = Bundle.main.object(forInfoDictionaryKey: Bundle.Info.certificateID) as? String
+-        
+-        if let activeCert = CertificateManager.shared.activeCertificate,
+-           let certificate = portalCertificates.first(where: { $0.serialNumber == activeCert.serialNumber }) 
+-        {
+-            var keyStoreCert = activeCert.certificate
+-            keyStoreCert.machineIdentifier = certificate.machineIdentifier
 -
--        var resolvedUserAgent = (udUserAgent?.isEmpty == false ? udUserAgent : fileConfig?.userAgent) ?? AppConstants.Anisette.defaultUserAgent
--        if resolvedUserAgent.contains("Macintosh; Intel Mac OS X 26_6") || resolvedUserAgent.contains("OS X 26.6") || resolvedUserAgent.contains("dt.Xcode") {
--            debugLog("[AnisetteConfigManager] Migrating legacy macOS/Xcode user agent to Windows default")
--            resolvedUserAgent = AppConstants.Anisette.defaultUserAgent
--            if udUserAgent != nil {
--                ud.customAnisetteUserAgent = resolvedUserAgent
+-            if let mainBundleCertSerial = mainBundleCertSerial, 
+-                mainBundleCertSerial.lowercased() != activeCert.serialNumber.lowercased() 
+-            {
+-                debugLog("[CertificateProvisioningFlow] Active certificate (\(activeCert.serialNumber)) and running bundle certificate (\(mainBundleCertSerial)) mismatch detected. Running Bundle Certificate is still active on the Paid account portal. Using active Keychain certificate.")
 -            }
+-            return keyStoreCert
 -        }
-+        let resolvedClientInfo = (udClientInfo?.isEmpty == false ? udClientInfo : fileConfig?.clientInfo) ?? AppConstants.Anisette.defaultClientInfo
+-        
+-        if let mainBundleCertSerial = mainBundleCertSerial,
+-           let certificate = portalCertificates.first(where: { $0.serialNumber.lowercased() == mainBundleCertSerial.lowercased() }),
+-           var cert = CertificateManager.shared.getSignableCertificate(for: mainBundleCertSerial, fallbackPassword: certificate.machineIdentifier) 
+-        {
+-            cert.machineIdentifier = certificate.machineIdentifier
+-            debugLog("[CertificateProvisioningFlow] Using running bundle certificate (\(cert.serialNumber)) with valid private key from signable cache.")
+-            return cert
++        let manager = CertificateManager.shared
++        let runningBundle = Bundle.isBundledWithLiveContainer ? Bundle.realMainBundle : Bundle.main
++        // Bundle.main is the embedded SideStore framework. Its ad-hoc image
++        // and ALTCertificateID do not describe the installed host signature.
++        let runningSerial = manager.getSigningCertificate(at: runningBundle.bundleURL)?.serialNumber
++            ?? (runningBundle.object(forInfoDictionaryKey: Bundle.Info.certificateID) as? String)
++        let candidates = SigningCertificateIdentity.preferredSerials(
++            running: runningSerial, active: manager.activeCertificate?.serialNumber,
++            portal: portalCertificates.map(\.serialNumber))
++        for serial in candidates {
++            guard let portalCertificate = portalCertificates.first(where: { SigningCertificateIdentity.matches($0.serialNumber, serial) }),
++                  var certificate = manager.getSignableCertificate(for: serial, fallbackPassword: portalCertificate.machineIdentifier),
++                  SigningCertificateIdentity.matches(certificate.serialNumber, serial) else { continue }
++            certificate.machineIdentifier = portalCertificate.machineIdentifier
++            debugLog("[SigningIdentity] Reusing valid existing certificate \(certificate.serialNumber); Anisette identity does not select a signing certificate")
++            return certificate
+         }
+-        
++        debugLog("[SigningIdentity] No reusable unrevoked certificate/private key. Certificate provisioning requires the existing selection/revocation flow.")
 +
-+        let resolvedUserAgent = (udUserAgent?.isEmpty == false ? udUserAgent : fileConfig?.userAgent) ?? AppConstants.Anisette.defaultUserAgent
- 
-         let resolvedDeviceID     = (udDeviceID?.isEmpty == false ? udDeviceID : fileConfig?.customDeviceID)
-         let resolvedLocalUserID  = (udLocalUserID?.isEmpty == false ? udLocalUserID : fileConfig?.customLocalUserID)
+         if portalCertificates.isEmpty {
+             return try await self.requestCertificate(for: team)
+         } else {
 diff --git a/SideStore/Core/Certificates/CertificateManager.swift b/SideStore/Core/Certificates/CertificateManager.swift
+index 1d7110b8..8086b72d 100644
 --- a/SideStore/Core/Certificates/CertificateManager.swift
 +++ b/SideStore/Core/Certificates/CertificateManager.swift
-@@ -183,7 +183,7 @@
+@@ -222,7 +222,7 @@ public final class CertificateManager: @unchecked Sendable {
      }
      
      public func getLocalCertificate(serialNumber: String) -> ALTCertificate? {
@@ -250,7 +350,7 @@ diff --git a/SideStore/Core/Certificates/CertificateManager.swift b/SideStore/Co
              return active.certificate
          }
          if let data = Keychain.shared[certificateSerial: serialNumber] {
-@@ -271,12 +271,14 @@
+@@ -310,12 +310,14 @@ public final class CertificateManager: @unchecked Sendable {
      }
  
      private func loadEmbeddedCertificate(for serialNumber: String, fallbackPassword: String?) -> ALTCertificate? {
@@ -266,7 +366,7 @@ diff --git a/SideStore/Core/Certificates/CertificateManager.swift b/SideStore/Co
                  ("fallbackPassword", fallbackPassword),
                  ("activeCertSerial", activeCertificate?.certificate.serialNumber),
                  ("machineIdentifier", activeCertificate?.certificate.machineIdentifier),
-@@ -289,8 +291,8 @@
+@@ -328,8 +330,8 @@ public final class CertificateManager: @unchecked Sendable {
              for (pwdName, password) in possiblePasswords {
                  verboseLog("[CertificateManager] getSignableCertificate: Attempting decryption with password source '\(pwdName)'...")
                  if let cert = try? ALTCertificate(p12Data: data, password: password) {
@@ -277,7 +377,7 @@ diff --git a/SideStore/Core/Certificates/CertificateManager.swift b/SideStore/Co
                          debugLog("[CertificateManager] getSignableCertificate: Decrypted embedded p12 using '\(pwdName)' with matching serial '\(cert.serialNumber)'.")
                          break
                      } else {
-@@ -445,3 +447,20 @@
+@@ -484,3 +486,20 @@ private extension CertificateManager {
          }
      }
  }
@@ -298,81 +398,8 @@ diff --git a/SideStore/Core/Certificates/CertificateManager.swift b/SideStore/Co
 +    }
 +}
 +// END SIGNING CERTIFICATE IDENTITY POLICY
-diff --git a/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift b/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift
---- a/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift
-+++ b/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift
-@@ -79,31 +79,25 @@
-         let portalCertificates = try await DeveloperPortalProxy.shared.fetchCertificates(team: team)
-         self.portalCertificates = portalCertificates
-         
--        let mainBundleCertSerial = Bundle.main.object(forInfoDictionaryKey: Bundle.Info.certificateID) as? String
--        
--        if let activeCert = CertificateManager.shared.activeCertificate,
--           let certificate = portalCertificates.first(where: { $0.serialNumber == activeCert.serialNumber }) 
--        {
--            var keyStoreCert = activeCert.certificate
--            keyStoreCert.machineIdentifier = certificate.machineIdentifier
-+        let manager = CertificateManager.shared
-+        let runningBundle = Bundle.isBundledWithLiveContainer ? Bundle.realMainBundle : Bundle.main
-+        // Bundle.main is the embedded SideStore framework. Its ad-hoc image
-+        // and ALTCertificateID do not describe the installed host signature.
-+        let runningSerial = manager.getSigningCertificate(at: runningBundle.bundleURL)?.serialNumber
-+            ?? (runningBundle.object(forInfoDictionaryKey: Bundle.Info.certificateID) as? String)
-+        let candidates = SigningCertificateIdentity.preferredSerials(
-+            running: runningSerial, active: manager.activeCertificate?.serialNumber,
-+            portal: portalCertificates.map(\.serialNumber))
-+        for serial in candidates {
-+            guard let portalCertificate = portalCertificates.first(where: { SigningCertificateIdentity.matches($0.serialNumber, serial) }),
-+                  var certificate = manager.getSignableCertificate(for: serial, fallbackPassword: portalCertificate.machineIdentifier),
-+                  SigningCertificateIdentity.matches(certificate.serialNumber, serial) else { continue }
-+            certificate.machineIdentifier = portalCertificate.machineIdentifier
-+            debugLog("[SigningIdentity] Reusing valid existing certificate \(certificate.serialNumber); Anisette identity does not select a signing certificate")
-+            return certificate
-+        }
-+        debugLog("[SigningIdentity] No reusable unrevoked certificate/private key. Certificate provisioning requires the existing selection/revocation flow.")
- 
--            if let mainBundleCertSerial = mainBundleCertSerial, 
--                mainBundleCertSerial.lowercased() != activeCert.serialNumber.lowercased() 
--            {
--                debugLog("[CertificateProvisioningFlow] Active certificate (\(activeCert.serialNumber)) and running bundle certificate (\(mainBundleCertSerial)) mismatch detected. Running Bundle Certificate is still active on the Paid account portal. Using active Keychain certificate.")
--            }
--            return keyStoreCert
--        }
--        
--        if let mainBundleCertSerial = mainBundleCertSerial,
--           let certificate = portalCertificates.first(where: { $0.serialNumber.lowercased() == mainBundleCertSerial.lowercased() }),
--           var cert = CertificateManager.shared.getSignableCertificate(for: mainBundleCertSerial, fallbackPassword: certificate.machineIdentifier) 
--        {
--            cert.machineIdentifier = certificate.machineIdentifier
--            debugLog("[CertificateProvisioningFlow] Using running bundle certificate (\(cert.serialNumber)) with valid private key from signable cache.")
--            return cert
--        }
--        
-         if portalCertificates.isEmpty {
-             return try await self.requestCertificate(for: team)
-         } else {
-diff --git a/AltStore/Settings/SettingsViewController.swift b/AltStore/Settings/SettingsViewController.swift
---- a/AltStore/Settings/SettingsViewController.swift
-+++ b/AltStore/Settings/SettingsViewController.swift
-@@ -87,10 +87,13 @@ extension SettingsViewController
-         case enterpriseSigning      // row 13 - Enterprise Signing
- 
-         static var allCases: [AdvancedSettingsRow] {
--            var rows: [AdvancedSettingsRow] = [.sendFeedback, .refreshAttempts, .refreshSideJITServer, .pairingFileManagement]
--            if !UserDefaults.standard.useOnDeviceAnisette {
--                rows.append(.anisetteServers)
--            }
-+            var rows: [AdvancedSettingsRow] = [
-+                .sendFeedback,
-+                .refreshAttempts,
-+                .refreshSideJITServer,
-+                .pairingFileManagement,
-+                .anisetteServers
-+            ]
-             rows.append(contentsOf: [
-                 .connectionConfig,
-                 .networkDiscovery,
 diff --git a/SideStore/Views/Settings/Advanced/UserCustomizations/UserCustomizationsView.swift b/SideStore/Views/Settings/Advanced/UserCustomizations/UserCustomizationsView.swift
+index 37396e0e..449327df 100644
 --- a/SideStore/Views/Settings/Advanced/UserCustomizations/UserCustomizationsView.swift
 +++ b/SideStore/Views/Settings/Advanced/UserCustomizations/UserCustomizationsView.swift
 @@ -120,72 +120,6 @@ struct UserCustomizationsView: View {

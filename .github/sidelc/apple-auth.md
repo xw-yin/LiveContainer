@@ -1,20 +1,28 @@
 # Apple login identity and clone signing
 
-The Apple login overlays apply after the existing host-memory overlays. They
-adapt the Mac ADI approach from SideStore PR #1683 without importing its Windows
-identity rewriting, changing the signing API, or replacing the signer dependency.
+The Apple login overlays apply after the existing host-memory overlays. The
+identity is aligned with iLoader/isideload (2026-12-25): one hardcoded
+current-Mac client_info for provisioning and GrandSlam, MD-LU derived as
+SHA256(identifier), lowercase UUID device id. Earlier policies failed on
+device: Mac identity from stale server advertisements got GrandSlam HTTP 503,
+and a Windows iTunes identity over Android CoreADI data got HTTP 401 at
+midFinishProvisioning once adi.pb had been cleared and re-provisioning was
+required. The 401's root cause was in SideSign, not the identity alone: the
+remote provider sent the identifier hex-encoded while anisette-v3 servers
+Base64-decode it, so they provisioned ADI state for garbage bytes (fixed in
+SideSign f629566).
 
 ## Login
 
-- A one-time migration selects remote Mac ADI, disables automatic rotation and
-  discards the old ADI provisioning blob. It preserves the installation/device
+- A one-time migration (v3) selects remote ADI, re-enables automatic
+  rotation and discards the old ADI provisioning blob and identity cache. It preserves the installation/device
   identifier, account, developer certificate and private key. Legacy identity
   overrides are cleared without deleting other Anisette configuration fields.
 - Legacy on-device Anisette (ODA) is fully deprecated and bypassed; all requests
-  route through stable remote Mac ADI endpoints.
-- Every remote server attempt fetches that server's client information. Old
-  macOS 10.12 identities are upgraded to the modern Mac identity; Windows/Android
-  metadata is rejected instead of being mixed with Mac provisioning.
+  route through remote endpoints, win.ani.sidestore.io first.
+- Server client_info advertisements are ignored (stale/outdated per
+  isideload); a failed client_info fetch does not abort rotation. If every
+  server fails, the error lists all failures, not just the last host's.
 - The persisted ADI blob and remote cache are scoped to the selected server and
   resolved identity. A fallback does not inherit the first server's metadata.
 - GrandSlam and 2FA requests retain the negotiated client information and agent.

@@ -5,6 +5,7 @@
 #import "PlugInKitPrivate.h"
 #import "LivePlugInServer.h"
 #import "../utils.h"
+#import "../Localization.h"
 #import "../LCSharedUtils.h"
 #import "Tweaks.h"
 
@@ -21,7 +22,7 @@ NSDictionary* prepareGuestPlugInConfig(NSBundle* guestBundle, NSError** errorOut
     // path component so a malformed identifier cannot escape the subcontainer.
     NSString *component = [guestBundle.bundleIdentifier stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.alphanumericCharacterSet];
     if (component.length == 0) {
-        if (errorOut) *errorOut = LCGuestExtensionError(@"The extension has no bundle identifier");
+        if (errorOut) *errorOut = LCGuestExtensionError(@"The extension has no bundle identifier".loc);
         return nil;
     }
     NSURL *containerURL = [[guestExtensionsContainerURL URLByAppendingPathComponent:@"Extensions" isDirectory:YES] URLByAppendingPathComponent:component isDirectory:YES];
@@ -47,7 +48,7 @@ NSDictionary* prepareGuestPlugInConfig(NSBundle* guestBundle, NSError** errorOut
         }
     }
     if (error || bookmarks.count != 3) {
-        if (errorOut) *errorOut = error ?: LCGuestExtensionError(@"Unable to share the extension container");
+        if (errorOut) *errorOut = error ?: LCGuestExtensionError(@"Unable to share the extension container".loc);
         return nil;
     }
 

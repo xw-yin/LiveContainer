@@ -26,11 +26,11 @@ jobs:
     concurrency:
       group: livecontainer-build
       cancel-in-progress: true
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     env:
       scheme: LiveContainer
       archive_path: archive
-      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '2469247f0cfa9e48a3304d066a49745853ea069c' }}
+      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '49162f0997be2f298324050cf4e9394b78ad7e09' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '27.2'
+          xcode-version: '26.6'
       - name: Checkout
         uses: actions/checkout@v6
         with:

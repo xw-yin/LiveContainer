@@ -18,7 +18,7 @@ struct LCEntitlementView : View {
     @State var isBundleIdCorrect = false
     @State var appGroup = false
     
-    @State var entitlementContent = "Failed to Load Entitlement."
+    @State var entitlementContent = "Failed to load entitlement.".loc
     
     var body: some View {
         if loaded {
@@ -304,7 +304,7 @@ struct LCJITLessDiagnoseView : View {
                         .font(.system(.footnote, design: .monospaced))
                         .textSelection(.enabled)
                     Button("Refresh Memory Diagnostics".loc) {
-                        memoryReport = LCSharedUtils.memoryDiagnostics()["report"] as? String ?? "Unknown"
+                        memoryReport = LCSharedUtils.memoryDiagnostics()["report"] as? String ?? "lc.common.unknown".loc
                     }
                     Button("lc.common.copy".loc) {
                         UIPasteboard.general.string = memoryReport
@@ -314,7 +314,7 @@ struct LCJITLessDiagnoseView : View {
                         .foregroundStyle(.secondary)
                 }
                 .onAppear {
-                    memoryReport = LCSharedUtils.memoryDiagnostics()["report"] as? String ?? "Unknown"
+                    memoryReport = LCSharedUtils.memoryDiagnostics()["report"] as? String ?? "lc.common.unknown".loc
                 }
 
                 Section {
@@ -370,7 +370,7 @@ struct LCJITLessDiagnoseView : View {
         
         let task = SecTaskCreateFromSelf(nil)
         guard let value = SecTaskCopyValueForEntitlement(task, "com.apple.developer.team-identifier" as CFString, nil), let teamId = value.takeRetainedValue() as? String else {
-            errorInfo = "Failed to read com.apple.developer.team-identifier"
+            errorInfo = "Failed to read com.apple.developer.team-identifier".loc
             errorShow = true
             return
         }

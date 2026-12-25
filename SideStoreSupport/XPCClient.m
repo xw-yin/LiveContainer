@@ -7,6 +7,7 @@
 //
 #include "XPCServer.h"
 #include "../LiveContainer/utils.h"
+#import "../LiveContainer/Localization.h"
 #include "../LiveContainer/LCSharedUtils.h"
 @import UIKit;
 
@@ -67,7 +68,7 @@ void installSideStoreHooks(void);
     Class refreshService = NSClassFromString(@"SideStoreRefreshService");
     SEL selector = NSSelectorFromString(@"performRefreshWithServer:");
     if (refreshService == Nil || ![refreshService respondsToSelector:selector]) {
-        [handler.server finish:@"The embedded SideStore refresh service is unavailable."];
+        [handler.server finish:@"The embedded SideStore refresh service is unavailable.".loc];
         return;
     }
 
@@ -83,7 +84,7 @@ void installSideStoreHooks(void);
     Class refreshService = NSClassFromString(@"SideStoreRefreshService");
     SEL selector = NSSelectorFromString(@"performAutomaticRefreshWithServer:");
     if (refreshService == Nil || ![refreshService respondsToSelector:selector]) {
-        [handler.server finish:@"The embedded SideStore refresh service is unavailable."];
+        [handler.server finish:@"The embedded SideStore refresh service is unavailable.".loc];
         return;
     }
 

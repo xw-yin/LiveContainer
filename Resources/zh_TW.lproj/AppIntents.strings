@@ -1,19 +1,19 @@
-/* AppIntents.strings (zh-Hans) */
+/* AppIntents.strings (zh_TW) */
 
-"Refresh All Apps" = "刷新所有应用";
-"Refreshes your sideloaded apps to prevent them from expiring." = "刷新已侧载的应用以防止证书过期。";
-"All apps have been refreshed." = "所有应用已成功刷新。";
-"Install IPA" = "安装 IPA";
-"Installs an IPA file with SideStore." = "使用 SideStore 安装 IPA 文件。";
-"IPA File" = "IPA 文件";
-"Install ${ipaFile}" = "安装 ${ipaFile}";
-"Refresh Apps via Widget" = "通过小组件刷新应用";
-"Refresh ${applicationName}" = "刷新 ${applicationName}";
-"Refresh ${applicationName} apps" = "刷新 ${applicationName} 应用";
-"Refresh my ${applicationName} apps" = "刷新我的 ${applicationName} 应用";
-"Refresh apps with ${applicationName}" = "使用 ${applicationName} 刷新应用";
-"Install IPA with ${applicationName}" = "使用 ${applicationName} 安装 IPA";
-"Install an IPA with ${applicationName}" = "使用 ${applicationName} 安装 IPA 文件";
-"View App" = "查看应用";
-"Views an app in SideStore." = "在 SideStore 中查看应用。";
-"App" = "应用";
+"Refresh All Apps" = "重新整理所有應用程式";
+"Refreshes your sideloaded apps to prevent them from expiring." = "重新整理已側載的應用程式以防止證書過期。";
+"All apps have been refreshed." = "所有應用程式已成功重新整理。";
+"Install IPA" = "安裝 IPA";
+"Installs an IPA file with SideStore." = "使用 SideStore 安裝 IPA 檔案。";
+"IPA File" = "IPA 檔案";
+"Install ${ipaFile}" = "安裝 ${ipaFile}";
+"Refresh Apps via Widget" = "透過小工具重新整理應用程式";
+"Refresh ${applicationName}" = "重新整理 ${applicationName}";
+"Refresh ${applicationName} apps" = "重新整理 ${applicationName} 應用程式";
+"Refresh my ${applicationName} apps" = "重新整理我的 ${applicationName} 應用程式";
+"Refresh apps with ${applicationName}" = "使用 ${applicationName} 重新整理應用程式";
+"Install IPA with ${applicationName}" = "使用 ${applicationName} 安裝 IPA";
+"Install an IPA with ${applicationName}" = "使用 ${applicationName} 安裝 IPA 檔案";
+"View App" = "查看應用程式";
+"Views an app in SideStore." = "在 SideStore 中查看應用程式。";
+"App" = "應用程式";
