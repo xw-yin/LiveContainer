@@ -74,7 +74,10 @@ struct Requests {
             check(identity.userAgent == AppleAnisetteLoginPolicy.userAgent)
         }
         let current = AppleAnisetteLoginPolicy.identity(clientInfo: "", userAgent: "")
-        check(current.cacheKey(server: URL(string: "https://a.example")!) != current.cacheKey(server: URL(string: "https://b.example")!))
+        // Server switches must not change the identity fingerprint:
+        // discarding the ADI blob on rotation re-provisions a new machine
+        // identity and invalidates the stored Xcode token.
+        check(current.cacheKey(server: URL(string: "https://a.example")!) == current.cacheKey(server: URL(string: "https://b.example")!))
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<Pixel 7> <Android;14>"))
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<PC> <Windows;6.2(0,0);9200>"))
         check(!AppleAnisetteLoginPolicy.isLegacyIdentity(current.clientInfo))

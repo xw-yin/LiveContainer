@@ -54,7 +54,7 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 index 05c93cb6..44f9f320 100644
 --- a/SideStore/Core/Anisette/AnisetteProvider.swift
 +++ b/SideStore/Core/Anisette/AnisetteProvider.swift
-@@ -1,95 +1,137 @@
+@@ -1,95 +1,149 @@
 -//
 -//  AnisetteProvider.swift
 -//  SideStore
@@ -190,7 +190,12 @@ index 05c93cb6..44f9f320 100644
 +                let identity = AppleAnisetteLoginPolicy.identity(clientInfo: metadata?.clientInfo ?? "",
 +                                                                 userAgent: metadata?.userAgent ?? "")
 +                let fingerprint = identity.cacheKey(server: server)
-+                let sameIdentity = defaults.string(forKey: AppleAnisetteLoginPolicy.identityKey) == fingerprint
++                // Older builds keyed the fingerprint by server, so accept a
++                // stored "<server>|<identity>" value as the same identity
++                // instead of discarding the ADI blob one last time.
++                let storedFingerprint = defaults.string(forKey: AppleAnisetteLoginPolicy.identityKey)
++                let sameIdentity = storedFingerprint == fingerprint
++                    || storedFingerprint?.hasSuffix("|" + fingerprint) == true
 +                if !sameIdentity { provider.clearCache() }
 +                var headers = await AnisetteConfigManager.shared.makeRequestHeaders()
 +                headers.clientInfo = identity.clientInfo
@@ -258,7 +263,14 @@ index 05c93cb6..44f9f320 100644
 +        let clientInfo: String
 +        let userAgent: String
 +        func cacheKey(server: URL) -> String {
-+            server.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased() + "|" + clientInfo + "|" + userAgent
++            // The server is deliberately not part of the identity: the ADI
++            // blob is the machine provisioning state, and discarding it
++            // whenever rotation lands on a different host re-provisions a
++            // new machine identity, which invalidates the stored Xcode
++            // token ("login expired" on the next refresh). One fixed
++            // identity + one blob must survive server switches.
++            _ = server
++            return clientInfo + "|" + userAgent
 +        }
 +    }
 +    static func identity(clientInfo advertised: String, userAgent advertisedAgent: String) -> Identity {
