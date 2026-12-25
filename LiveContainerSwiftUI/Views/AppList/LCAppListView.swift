@@ -880,7 +880,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                     installUrl = resolvedURL
                     didStartAccessing = resolvedURL.startAccessingSecurityScopedResource()
                 } catch {
-                    errorInfo =  "Failed to resolve shared IPA bookmark: \(error.localizedDescription)"
+                    errorInfo =  "Failed to resolve shared IPA bookmark: %@".localizeWithFormat(error.localizedDescription)
                     errorShow = true
                     return
                 }
@@ -1097,7 +1097,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                                 Task { await openWebView(urlString: url.absoluteString) }
                             }
                         } else {
-                            errorInfo = "StosDebug is not found. Please install it first and switch it to shared app."
+                            errorInfo = "StosDebug is not found. Please install it first and switch it to shared app.".loc
                             errorShow = true
                             return
                         }
@@ -1118,7 +1118,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                         }) {
                             Task { await openWebView(urlString: url.absoluteString) }
                         } else {
-                            errorInfo = "StikDebug is not found. Please install it first and switch it to shared app."
+                            errorInfo = "StikDebug is not found. Please install it first and switch it to shared app.".loc
                             errorShow = true
                             return
                         }

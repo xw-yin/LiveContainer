@@ -330,31 +330,31 @@ enum BatchMoveError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .emptySource(let url):
-            return "Source URL is invalid: \(url)"
+            return "Source URL is invalid: %@".localizeWithFormat(url.absoluteString)
         case .sourceDoesNotExist(let url):
-            return "Source does not exist: \(url.path)"
+            return "Source does not exist: %@".localizeWithFormat(url.path)
         case .sourceIsNotReachable(let url, let error):
-            return "Source is not reachable: \(url.path). \(error)"
+            return "Source is not reachable: %@. %@".localizeWithFormat(url.path, String(describing: error))
         case .sourceParentIsNotWritable(let url):
-            return "Source parent is not writable: : \(url.path)"
+            return "Source parent is not writable: : %@".localizeWithFormat(url.path)
         case .destinationAlreadyExists(let url):
-            return "Destination already exists: \(url.path). Delete or rename this file/folder to continue."
+            return "Destination already exists: %@. Delete or rename this file/folder to continue.".localizeWithFormat(url.path)
         case .destinationParentDoesNotExist(let url):
-            return "Destination parent directory does not exist: \(url.path)"
+            return "Destination parent directory does not exist: %@".localizeWithFormat(url.path)
         case .destinationParentIsNotDirectory(let url):
-            return "Destination parent is not a directory: \(url.path)"
+            return "Destination parent is not a directory: %@".localizeWithFormat(url.path)
         case .destinationParentIsNotWritable(let url):
-            return "Destination parent is not writable: \(url.path)"
+            return "Destination parent is not writable: %@".localizeWithFormat(url.path)
         case .duplicateSource(let url):
-            return "Duplicate source URL in move list: \(url.path)"
+            return "Duplicate source URL in move list: %@".localizeWithFormat(url.path)
         case .duplicateDestination(let url):
-            return "Duplicate destination URL in move list: \(url.path)"
+            return "Duplicate destination URL in move list: %@".localizeWithFormat(url.path)
         case .sourceEqualsDestination(let url):
-            return "Source and destination are the same: \(url.path)"
+            return "Source and destination are the same: %@".localizeWithFormat(url.path)
         case .moveWouldPlaceDirectoryInsideItself(let source, let destination):
-            return "Cannot move directory \(source.path) inside itself at \(destination.path)"
+            return "Cannot move directory %@ inside itself at %@".localizeWithFormat(source.path, destination.path)
         case .moveFailed(let source, let destination, let error):
-            return "Failed to move \(source.path) to \(destination.path). \(error)"
+            return "Failed to move %@ to %@. %@".localizeWithFormat(source.path, destination.path, String(describing: error))
         }
     }
 

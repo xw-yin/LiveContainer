@@ -16,6 +16,7 @@
 #import <errno.h>
 #import <stdio.h>
 #import "AppleCerts.h"
+#import "../../LiveContainer/Localization.h"
 
 CFArrayRef SecCertificateCopyOrganizationalUnit(SecCertificateRef certificate);
 CFAbsoluteTime SecCertificateNotValidAfter(SecCertificateRef certificate);
@@ -43,7 +44,7 @@ static void installAppleDevelopmentIntermediate(void) {
             };
             OSStatus status = SecItemAdd((__bridge CFDictionaryRef)query, NULL);
             if (status != errSecSuccess && status != errSecDuplicateItem) {
-                NSLog(@"[LC] %@", securityError(status, @"Could not import the Apple development intermediate"));
+                NSLog(@"[LC] %@", securityError(status, @"Could not import the Apple development intermediate".loc));
             }
         }
         appleG3Installed = true;
@@ -52,7 +53,7 @@ static void installAppleDevelopmentIntermediate(void) {
 
 static SecIdentityRef copyPKCS12Identity(NSData *data, NSString *password, NSError **error) CF_RETURNS_RETAINED {
     if (!data.length) {
-        if (error) *error = securityError(errSecParam, @"Missing PKCS#12 data");
+        if (error) *error = securityError(errSecParam, @"Missing PKCS#12 data".loc);
         return NULL;
     }
 
@@ -65,7 +66,7 @@ static SecIdentityRef copyPKCS12Identity(NSData *data, NSString *password, NSErr
     if (identity) {
         CFRetain(identity);
     } else if (error) {
-        *error = parseError ?: securityError(errSecDecode, @"Could not parse the PKCS#12 signing identity");
+        *error = parseError ?: securityError(errSecDecode, @"Could not parse the PKCS#12 signing identity".loc);
     }
     return identity;
 }
@@ -117,13 +118,13 @@ static NSArray<NSURL *> *nestedMachOFiles(NSURL *bundleURL, NSError **error) {
 static NSError *applySignature(NSURL *url, NSDictionary *parameters) {
     SecCodeSignerRef signer = NULL;
     OSStatus status = SecCodeSignerCreate((__bridge CFDictionaryRef)parameters, kSecCSDefaultFlags, &signer);
-    if (status != errSecSuccess) return securityError(status, @"Could not create the code signer");
+    if (status != errSecSuccess) return securityError(status, @"Could not create the code signer".loc);
 
     SecStaticCodeRef code = NULL;
     status = SecStaticCodeCreateWithPathAndAttributes((__bridge CFURLRef)url, kSecCSDefaultFlags, (__bridge CFDictionaryRef)@{}, &code);
     if (status != errSecSuccess) {
         CFRelease(signer);
-        return securityError(status, @"Could not open the executable for signing");
+        return securityError(status, @"Could not open the executable for signing".loc);
     }
 
     CFErrorRef signingError = NULL;
@@ -136,7 +137,7 @@ static NSError *applySignature(NSURL *url, NSDictionary *parameters) {
     NSError *error = CFBridgingRelease(signingError);
     CFRelease(code);
     CFRelease(signer);
-    return status == errSecSuccess ? nil : (error ?: securityError(status, @"Could not sign the executable"));
+    return status == errSecSuccess ? nil : (error ?: securityError(status, @"Could not sign the executable".loc));
 }
 
 static NSError *signFile(NSURL *url, NSDictionary *parameters) {
@@ -226,7 +227,7 @@ static void signFiles(NSArray<NSURL *> *files, NSData *data, NSString *password,
         NSError *error;
         NSArray<NSURL *> *files = nestedMachOFiles(appURL, &error);
         if (!files.count) {
-            completionHandler(NO, error ?: securityError(errSecCSNoMainExecutable, @"No Mach-O executables found"));
+            completionHandler(NO, error ?: securityError(errSecCSNoMainExecutable, @"No Mach-O executables found".loc));
             return;
         }
         signFiles(files, key, pass, progress, completionHandler);
@@ -270,7 +271,7 @@ static void signFiles(NSArray<NSURL *> *files, NSData *data, NSString *password,
     OSStatus status = SecIdentityCopyCertificate(identity, &certificate);
     CFRelease(identity);
     if (status != errSecSuccess) {
-        if (error) *error = securityError(status, @"Could not read the signing certificate");
+        if (error) *error = securityError(status, @"Could not read the signing certificate".loc);
         return nil;
     }
 
@@ -302,7 +303,7 @@ static void signFiles(NSArray<NSURL *> *files, NSData *data, NSString *password,
     SecTrustRef trust = NULL;
     OSStatus status = SecTrustCreateWithCertificates((__bridge CFArrayRef)certificates, (__bridge CFArrayRef)policies, &trust);
     if (status != errSecSuccess) {
-        if (error) *error = securityError(status, @"Could not create the signing certificate trust");
+        if (error) *error = securityError(status, @"Could not create the signing certificate trust".loc);
         return NO;
     }
 

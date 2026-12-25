@@ -1,0 +1,5 @@
+/* InfoPlist (zh-Hant) */
+
+"NSCalendarsFullAccessUsageDescription" = "客體應用程式正在請求此權限。";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "客體應用程式正在請求此權限。";
+"NSRemindersFullAccessUsageDescription" = "客體應用程式正在請求此權限。";

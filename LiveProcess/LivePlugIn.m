@@ -10,6 +10,7 @@
 #import <Foundation/Foundation.h>
 #import <mach-o/dyld.h>
 #import "../LiveContainer/utils.h"
+#import "../LiveContainer/Localization.h"
 #import "../LiveContainer/Tweaks/Tweaks.h"
 #import "../SideStoreSupport/XPCServer.h"
 #import "../LiveContainer/LivePlugInSupport/PrivateXPC.h"
@@ -53,7 +54,7 @@ static xpc_connection_t hostConnection;
     kern_return_t status = bootstrap_look_up(bootstrap_port, service.UTF8String, &port);
     if (status != KERN_SUCCESS || !MACH_PORT_VALID(port)) {
         if (MACH_PORT_VALID(port)) mach_port_deallocate(mach_task_self(), port);
-        return @"bootstrap_look_up failed";
+        return @"bootstrap_look_up failed".loc;
     }
     xpc_object_t pipe = xpc_pipe_create_from_port(port, 0);
     // The pipe retains its own send reference.
@@ -82,7 +83,7 @@ static xpc_connection_t hostConnection;
         dispatch_semaphore_signal(connected);
     } });
     if (dispatch_semaphore_wait(connected, deadline) != 0 || !listenerEndpoint) {
-        return @"Unable to connect to the LiveProcess bootstrap service";
+        return @"Unable to connect to the LiveProcess bootstrap service".loc;
     }
     xpc_connection_t connection = xpc_connection_create_from_endpoint(listenerEndpoint);
 
@@ -140,12 +141,12 @@ static xpc_connection_t hostConnection;
             xpc_connection_cancel(connection);
         });
         hostConnection = nil;
-        return @"Timed out retrieving LiveProcess launch parameters";
+        return @"Timed out retrieving LiveProcess launch parameters".loc;
     }
     if (!configuration) {
         xpc_connection_cancel(connection);
         hostConnection = nil;
-        return @"LivePlugIn configuration failed";
+        return @"LivePlugIn configuration failed".loc;
     }
 
     retrievedAppInfo = configuration;

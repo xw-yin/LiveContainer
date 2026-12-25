@@ -3,6 +3,7 @@
 #import "FoundationPrivate.h"
 #import "UIKitPrivate.h"
 #import "utils.h"
+#import "Localization.h"
 #import <mach/mach.h>
 #import <os/proc.h>
 #import <unistd.h>
@@ -25,7 +26,7 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
     NSMutableDictionary *entitlements = [NSMutableDictionary dictionary];
     NSMutableArray<NSString *> *lines = [NSMutableArray array];
     NSString *process = [lcMainBundle.bundleURL.lastPathComponent isEqualToString:@"LiveProcess.appex"] ? @"LiveProcess" : @"LiveContainer";
-    [lines addObject:[NSString stringWithFormat:@"Process: %@ (PID %d)", process, getpid()]];
+    [lines addObject:[NSString stringWithFormat:@"Process: %@ (PID %d)".loc, process, getpid()]];
     void *task = SecTaskCreateFromSelf(NULL);
     for (NSString *key in keys) {
         CFErrorRef error = NULL;
@@ -36,7 +37,7 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
             enabled = @(CFBooleanGetValue((CFBooleanRef)value));
         }
         entitlements[key] = enabled;
-        NSString *state = [enabled isKindOfClass:NSNumber.class] ? ([enabled boolValue] ? @"yes" : @"no") : @"unknown";
+        NSString *state = [enabled isKindOfClass:NSNumber.class] ? ([enabled boolValue] ? @"yes".loc : @"no".loc) : @"unknown".loc;
         [lines addObject:[NSString stringWithFormat:@"%@: %@", key, state]];
         if (value) CFRelease(value);
         if (error) CFRelease(error);
@@ -44,13 +45,13 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
     if (task) CFRelease(task);
 
     uint64_t available = os_proc_available_memory();
-    [lines addObject:[NSString stringWithFormat:@"Available memory now: %.1f MiB (not the configured limit)", available / 1048576.0]];
+    [lines addObject:[NSString stringWithFormat:@"Available memory now: %.1f MiB (not the configured limit)".loc, available / 1048576.0]];
     NSMutableDictionary *result = [@{@"process": process, @"pid": @(getpid()), @"entitlements": entitlements, @"availableBytes": @(available)} mutableCopy];
     task_vm_info_data_t info = {0};
     mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
     if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) == KERN_SUCCESS && count >= TASK_VM_INFO_REV1_COUNT) {
         result[@"footprintBytes"] = @(info.phys_footprint);
-        [lines addObject:[NSString stringWithFormat:@"Physical footprint: %.1f MiB", info.phys_footprint / 1048576.0]];
+        [lines addObject:[NSString stringWithFormat:@"Physical footprint: %.1f MiB".loc, info.phys_footprint / 1048576.0]];
     }
     result[@"report"] = [lines componentsJoinedByString:@"\n"];
     return result;
@@ -363,7 +364,7 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
     
     // something went wrong with app group
     if(!appGroupFolder && sharedDataFoldersToMove.count > 0) {
-        [lcUserDefaults setObject:@"LiveContainer was unable to move the data of shared app back because LiveContainer cannot access app group. Please check JITLess diagnose page in LiveContainer settings for more information." forKey:@"error"];
+        [lcUserDefaults setObject:@"LiveContainer was unable to move the data of shared app back because LiveContainer cannot access app group. Please check JITLess diagnose page in LiveContainer settings for more information.".loc forKey:@"error"];
         return;
     }
     
