@@ -448,23 +448,6 @@ index b84fcf92..ecd10a94 100644
              public static let connectivityCheckURL = URL(string: "https://www.apple.com/library/test/success.html")!
          }
  
-diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Anisette/AnisetteProvider.swift
-index d3640308..05c93cb6 100644
---- a/SideStore/Core/Anisette/AnisetteProvider.swift
-+++ b/SideStore/Core/Anisette/AnisetteProvider.swift
-@@ -27,7 +27,11 @@ enum AnisetteProvider {
- 
-     private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
-         let serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
--        let servers = serverUrlStrings.compactMap { URL(string: $0) }
-+        let filteredStrings = serverUrlStrings.filter { urlStr in
-+            !urlStr.contains("win.ani.sidestore.io") && urlStr != "https://ani.sidestore.io"
-+        }
-+        let effectiveStrings = filteredStrings.isEmpty ? [AppConstants.Anisette.Servers.defaultServerURL] : filteredStrings
-+        let servers = effectiveStrings.compactMap { URL(string: $0) }
-         guard !servers.isEmpty else {
-             throw AnisetteError.noServersConfigured
-         }
 diff --git a/SideStore/Core/Anisette/AnisetteServersManager.swift b/SideStore/Core/Anisette/AnisetteServersManager.swift
 index 5da53212..bb99b7d0 100644
 --- a/SideStore/Core/Anisette/AnisetteServersManager.swift

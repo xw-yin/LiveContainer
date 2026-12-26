@@ -1,37 +1,25 @@
 # Apple login identity and clone signing
 
-The Apple login overlays apply after the existing host-memory overlays. The
-identity is aligned with iLoader/isideload (2026-12-25): one hardcoded
-current-Mac client_info for provisioning and GrandSlam, MD-LU derived as
-SHA256(identifier), lowercase UUID device id. Earlier policies failed on
-device: Mac identity from stale server advertisements got GrandSlam HTTP 503,
-and a Windows iTunes identity over Android CoreADI data got HTTP 401 at
-midFinishProvisioning once adi.pb had been cleared and re-provisioning was
-required. The 401's root cause was in SideSign, not the identity alone: the
-remote provider sent the identifier hex-encoded while anisette-v3 servers
-Base64-decode it, so they provisioned ADI state for garbage bytes (fixed in
-SideSign f629566).
+The Apple login overlays target the pinned SideStore and SideSign checkouts
+after the host-memory patches. When updating a pin to include these changes,
+remove the corresponding hunks and rerun the integration checks.
 
 ## Login
 
-- A one-time migration (v3) selects remote ADI, re-enables automatic
-  rotation and discards the old ADI provisioning blob and identity cache. It preserves the installation/device
-  identifier, account, developer certificate and private key. Legacy identity
-  overrides are cleared without deleting other Anisette configuration fields.
-- Legacy on-device Anisette (ODA) is fully deprecated and bypassed; all requests
-  route through remote endpoints, selected server first, then the configured
-  list, with win.ani.sidestore.io (502 since 2026-12-24) last. A one-time v4
-  migration re-enables rotation: with rotation off plus the old Windows-first
-  sort, the candidate list collapsed to the dead win host alone and login
-  could never fall through. Server-side failures (bad response, TLS, timeout)
-  keep rotating; only device-to-Apple SPIM 503 / PTM 401 throttles stop the
-  loop, because rotation cannot fix those and replaying them deepens the
-  throttle.
-- Server client_info advertisements are ignored (stale/outdated per
-  isideload); a failed client_info fetch does not abort rotation. If every
-  server fails, the error lists all failures, not just the last host's.
-- The persisted ADI blob and remote cache are scoped to the selected server and
-  resolved identity. A fallback does not inherit the first server's metadata.
+- Embedded SideStore uses remote Anisette. Standalone SideStore keeps its
+  on-device option. The remote flow uses the same fixed client information
+  for registration and login and skips the client_info lookup.
+- The v3 and v4 migrations preserve existing Keychain data. A v3 peer must
+  request start provisioning data before the client contacts Apple for SPIM.
+  A successful registration writes the new ADI immediately and verifies the
+  Keychain write before fetching headers. Concurrent fetches share one task.
+- Explicit v3 state rejection (-45061) allows one recovery per fetch. Apple
+  HTTP errors stop automatic rotation and report the endpoint and status.
+  A PTM rejection alone does not establish throttling.
+- V3 headers and SIM resync use the same server, identifier and ADI for the
+  current session. The session context is omitted from Codable output.
+  Numeric v3 routing info takes precedence when available. Missing state,
+  an empty challenge or a second 434 fails without falling back to v1.
 - GrandSlam and 2FA requests retain the negotiated client information and agent.
   HTTP 429/503 receive at most two retries with the original request. The request
   body, JSON content type and security-code header survive retries. Long or

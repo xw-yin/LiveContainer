@@ -81,15 +81,10 @@ struct Requests {
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<Pixel 7> <Android;14>"))
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<PC> <Windows;6.2(0,0);9200>"))
         check(!AppleAnisetteLoginPolicy.isLegacyIdentity(current.clientInfo))
-        // Device->Apple provisioning throttles must stop server rotation:
-        // SPIM/PTM never reach the Anisette server.
-        check(AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("HTTP error (503): Apple SPIM endpoint returned HTTP 503"))
-        check(AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("HTTP error (401): Apple PTM/TK endpoint returned HTTP 401"))
-        check(!AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("请求超时。"))
-        // A dead server's own bad response must keep rotating to the next
-        // candidate; only Apple provisioning throttles stop the loop.
-        check(!AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("服务器发出错误的响应。"))
-        check(!AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("Anisette server returned HTTP status 502: "))
+        var recovery = AppleAnisetteLoginPolicy.Recovery()
+        check(!recovery.consume(hasStoredBlob: false))
+        check(recovery.consume(hasStoredBlob: true))
+        check(!recovery.consume(hasStoredBlob: true))
 
         check(SigningCertificateIdentity.preferredSerials(running: "AA", active: "BB", portal: ["aa", "bb"]) == ["AA", "BB"])
         check(SigningCertificateIdentity.preferredSerials(running: "REVOKED", active: "BB", portal: ["bb"]) == ["BB"])

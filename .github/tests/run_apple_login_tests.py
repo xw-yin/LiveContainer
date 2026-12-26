@@ -35,6 +35,31 @@ def main():
         subprocess.run(["swiftc", "-swift-version", "5", "-parse-as-library", str(source), "-o", str(executable)], check=True)
         subprocess.run([str(executable)], check=True)
 
+    sources = root / "Dependencies/SideSign/Sources"
+    manager = (sources / "Anisette/AnisetteDataManager.swift").read_text(encoding="utf-8")
+    model = (sources / "Models/AnisetteData.swift").read_text(encoding="utf-8")
+    remote = (sources / "Anisette/RemoteAnisetteDataProvider.swift").read_text(encoding="utf-8")
+    def fragment(text, start, end):
+        return start + section(text, start, end)
+
+    pieces = {
+        "MODEL": fragment(model, "public struct AnisetteData:", "    public func toRequestHeaders") + "}",
+        "REMOTE": remote.split("import AnisetteKit", 1)[1].replace("URLSession.shared", "FakeTransport.shared")
+                                                        .replace("URLSessionWebSocketTask", "FakeSocket"),
+        "ERRORS": fragment(manager, "public enum AnisetteError:", "public final class AnisetteDataManager:"),
+        "CACHE": fragment(manager, "    private struct RemoteAnisetteCacheEntry", "    public static var defaultBaseDirectory"),
+        "FETCH": fragment(manager, "    public func fetchAnisetteData(", "    private func getClient("),
+    }
+    session = pathlib.Path(__file__).with_name("RemoteSessionTests.swift").read_text(encoding="utf-8")
+    for marker, code in pieces.items():
+        session = session.replace("// " + marker, code)
+    with tempfile.TemporaryDirectory(prefix="remote-session-") as directory:
+        source = pathlib.Path(directory) / "Session.swift"
+        executable = pathlib.Path(directory) / "session"
+        source.write_text(session, encoding="utf-8")
+        subprocess.run(["swiftc", "-swift-version", "6", "-parse-as-library", str(source), "-o", str(executable)], check=True)
+        subprocess.run([str(executable)], check=True)
+
 
 if __name__ == "__main__":
     main()
