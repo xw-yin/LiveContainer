@@ -54,7 +54,7 @@ diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Ani
 index 05c93cb6..44f9f320 100644
 --- a/SideStore/Core/Anisette/AnisetteProvider.swift
 +++ b/SideStore/Core/Anisette/AnisetteProvider.swift
-@@ -1,95 +1,166 @@
+@@ -1,95 +1,183 @@
 -//
 -//  AnisetteProvider.swift
 -//  SideStore
@@ -85,6 +85,15 @@ index 05c93cb6..44f9f320 100644
 -            return try await fetchRemote(handler: handler)
 +    private static func migrateRemoteLoginIfNeeded() async {
 +        let defaults = UserDefaults.standard
++        // One-time v4: re-enable rotation. With rotation off the candidate
++        // list collapsed to a single host, and that host was the dead
++        // win.ani.sidestore.io (502), so login could never fall through to
++        // a working server. Separate key so the v3 migration (which clears
++        // the ADI blob) does not run again.
++        if !defaults.bool(forKey: AppleAnisetteLoginPolicy.rotationMigrationKey) {
++            defaults.disableAnisetteRotation = false
++            defaults.set(true, forKey: AppleAnisetteLoginPolicy.rotationMigrationKey)
++        }
 +        guard !defaults.bool(forKey: AppleAnisetteLoginPolicy.migrationKey) else { return }
 +        defaults.useOnDeviceAnisette = false
 +        defaults.disableAnisetteRotation = false
@@ -133,11 +142,18 @@ index 05c93cb6..44f9f320 100644
 +                  seen.insert(value.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()).inserted else { return nil }
 +            return url
 +        }
-+        // Windows ADI endpoints first (win.ani.sidestore.io is the default);
-+        // rotation stays on so a dead host falls through to the next server.
-+        let ordered = candidates.sorted { ($0.host == "win.ani.sidestore.io" ? 0 : 1) < ($1.host == "win.ani.sidestore.io" ? 0 : 1) }
-+        let servers = defaults.disableAnisetteRotation ? Array(ordered.prefix(1)) : ordered
++        // Identity is a fixed local value now, so no host gets priority by
++        // advertised identity. Keep the selected server first, then the
++        // configured list; win.ani.sidestore.io (502 since 2026-12-24)
++        // goes last instead of first, where the old Windows-first sort put
++        // it ahead of the selected working server on every attempt.
++        let ordered = candidates.filter { $0.host != "win.ani.sidestore.io" }
++            + candidates.filter { $0.host == "win.ani.sidestore.io" }
++        // Rotation off means "only the selected server" (candidates[0]),
++        // never whichever host a sort happened to put first.
++        let servers = defaults.disableAnisetteRotation ? Array(candidates.prefix(1)) : ordered
 +        guard !servers.isEmpty else { throw AnisetteError.noServersConfigured }
++        debugLog("[AppleLogin] Anisette candidates: \(servers.count) server(s), rotation \(defaults.disableAnisetteRotation ? "off" : "on"), first \(servers[0].host ?? "server")")
          let provider = SideSign.AnisetteDataManager.shared
 -        let existingBlob = AnisetteConfigManager.shared.anisetteAdiBlob.flatMap { Data(base64Encoded: $0) }
          let identifier = await AnisetteConfigManager.shared.resolveDeviceIdentifier()
@@ -181,7 +197,7 @@ index 05c93cb6..44f9f320 100644
 +                // Negotiate metadata for EACH attempt, not only the first host.
 +                // A missing/broken client_info endpoint (e.g. a paused server
 +                // answering 404) must not abort rotation: fall back to the
-+                // local Windows identity and let the data fetch decide whether
++                // fixed local identity and let the data fetch decide whether
 +                // this server is usable at all.
 +                let metadata = try? await SideSign.RemoteAnisetteDataProvider(serverURL: server).fetchClientInfo()
 +                if metadata == nil {
@@ -258,6 +274,7 @@ index 05c93cb6..44f9f320 100644
 +// Authentication identity is independent from developer signing certificates.
 +enum AppleAnisetteLoginPolicy {
 +    static let migrationKey = "AppleLogin.iloaderADI.v3"
++    static let rotationMigrationKey = "AppleLogin.rotation.v4"
 +    static let identityKey = "AppleLogin.remoteIdentity"
 +    // The exact identity iLoader/isideload hardcodes (2026-12-03, "the
 +    // server's is outdated"): community servers advertise stale Mac or

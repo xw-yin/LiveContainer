@@ -19,7 +19,14 @@ SideSign f629566).
   identifier, account, developer certificate and private key. Legacy identity
   overrides are cleared without deleting other Anisette configuration fields.
 - Legacy on-device Anisette (ODA) is fully deprecated and bypassed; all requests
-  route through remote endpoints, win.ani.sidestore.io first.
+  route through remote endpoints, selected server first, then the configured
+  list, with win.ani.sidestore.io (502 since 2026-12-24) last. A one-time v4
+  migration re-enables rotation: with rotation off plus the old Windows-first
+  sort, the candidate list collapsed to the dead win host alone and login
+  could never fall through. Server-side failures (bad response, TLS, timeout)
+  keep rotating; only device-to-Apple SPIM 503 / PTM 401 throttles stop the
+  loop, because rotation cannot fix those and replaying them deepens the
+  throttle.
 - Server client_info advertisements are ignored (stale/outdated per
   isideload); a failed client_info fetch does not abort rotation. If every
   server fails, the error lists all failures, not just the last host's.
