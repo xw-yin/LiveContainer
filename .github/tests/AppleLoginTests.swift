@@ -4,6 +4,17 @@ import FoundationNetworking
 #endif
 
 // ANISETTE_POLICY_SOURCE
+enum RemoteLoginFailure: Error { case storage }
+typealias ALTAnisetteData = AnisetteData
+final class Keychain {
+    static let shared = Keychain()
+    var identifier: String?
+    var adiPb: String?
+    var remoteADI: Data?
+}
+actor TestConfig {
+    // ADI_STORAGE_SOURCE
+}
 // CERTIFICATE_POLICY_SOURCE
 // REQUEST_POLICY_SOURCE
 
@@ -104,9 +115,41 @@ struct Requests {
             check(AppleLoginRequestPolicy.retryDelay(statusCode: status, attempt: 0, retryAfter: "Wed, 21 Oct 2026 07:28:00 GMT") == nil)
         }
         let factory = Requests()
-        let headers = factory.gsaHeaders(AnisetteData())
+        let serial = AppleAnisetteLoginPolicy.serialNumber(nil)
+        check(serial == "C02000000000")
+        check(AppleAnisetteLoginPolicy.serialNumber("0") == serial)
+        check(AppleAnisetteLoginPolicy.serialNumber("  ") == serial)
+        check(AppleAnisetteLoginPolicy.serialNumber("TEST") == "TEST")
+        var sample = AnisetteData()
+        sample.serialNumber = serial
+        let headers = factory.gsaHeaders(sample)
+        check(headers["X-Apple-I-SRL-NO"] == serial)
+        sample.serialNumber = "TEST"
+        check(factory.gsaHeaders(sample)["X-Apple-I-SRL-NO"] == "TEST")
+        let id = UUID()
+        let state = AppleAnisetteLoginPolicy.State(identifier: id, serial: serial, blob: Data([1]), active: false)
+        let restored = try JSONDecoder().decode(AppleAnisetteLoginPolicy.State.self, from: JSONEncoder().encode(state))
+        check(restored == state)
+        check(restored.matchingBlob(identifier: id, serial: serial) == Data([1]))
+        check(restored.matchingBlob(identifier: UUID(), serial: serial) == nil)
+        check(restored.matchingBlob(identifier: id, serial: "TEST") == nil)
         check(headers["X-MMe-Client-Info"] == AppleAnisetteLoginPolicy.clientInfo)
         check(headers["User-Agent"] == AppleAnisetteLoginPolicy.userAgent)
+        let config = TestConfig()
+        config.anisetteIdentifier = "legacy"
+        config.anisetteAdiBlob = "legacyBlob"
+        try config.saveRemoteState(state)
+        check(config.anisetteIdentifier == "legacy" && config.anisetteAdiBlob == "legacyBlob")
+        sample.deviceID = id.uuidString
+        try config.activateRemoteState(for: sample)
+        check(config.remoteState?.active == false)
+        sample.serialNumber = serial
+        try config.activateRemoteState(for: sample)
+        check(config.anisetteIdentifier == id.uuidString)
+        check(config.anisetteAdiBlob == state.blob.base64EncodedString())
+        config.anisetteAdiBlob = "import"
+        config.anisetteIdentifier = "imported"
+        check(config.remoteState == nil && config.anisetteAdiBlob == "import")
         let phone = try factory.phoneRequest(phone: "2", mode: "sms")
         check(phone.httpMethod == "PUT")
         check(phone.value(forHTTPHeaderField: "Content-Type") == "application/json")

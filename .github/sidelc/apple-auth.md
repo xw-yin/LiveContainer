@@ -6,6 +6,12 @@ remove the corresponding hunks and rerun the integration checks.
 
 ## Login
 
+- The remote sign-in path follows iLoader 2.4.7 (isideload 1.0.1). GrandSlam
+  carries the same serial in HTTP headers and client data. A separate Keychain
+  record holds the new identifier and ADI. It remains pending until successful
+  authentication, so an upgrade alone does not invalidate an existing session.
+  An environment mismatch (hsc 433) does not trigger SIM resync or a retry.
+
 - Embedded SideStore uses remote Anisette. Standalone SideStore keeps its
   on-device option. The remote flow uses the same fixed client information
   for registration and login and skips the client_info lookup.

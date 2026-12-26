@@ -14,9 +14,11 @@ def section(text, start, end):
 def main():
     root = pathlib.Path(sys.argv[1]).resolve()
     provider = (root / "SideStore/Core/Anisette/AnisetteProvider.swift").read_text(encoding="utf-8")
+    config = (root / "SideStore/Core/Anisette/AnisetteConfigManager.swift").read_text(encoding="utf-8")
     certificate = (root / "SideStore/Core/Certificates/CertificateManager.swift").read_text(encoding="utf-8")
     auth = (root / "Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift").read_text(encoding="utf-8")
     replacements = {
+        "ADI_STORAGE_SOURCE": "    nonisolated var remoteState:" + section(config, "    nonisolated var remoteState:", "    public func resolveDeviceIdentifier"),
         "ANISETTE_POLICY_SOURCE": section(provider, "// BEGIN APPLE ANISETTE LOGIN POLICY", "// END APPLE ANISETTE LOGIN POLICY"),
         "CERTIFICATE_POLICY_SOURCE": section(certificate, "// BEGIN SIGNING CERTIFICATE IDENTITY POLICY", "// END SIGNING CERTIFICATE IDENTITY POLICY"),
         "REQUEST_POLICY_SOURCE": section(auth, "// BEGIN APPLE LOGIN REQUEST POLICY", "// END APPLE LOGIN REQUEST POLICY"),

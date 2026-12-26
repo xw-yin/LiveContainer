@@ -23,6 +23,7 @@ public enum AnisetteMode { case remote(server: URL) }
 public struct AnisetteRequestHeaders {
     var clientInfo: String? = "fixed"
     var userAgent: String? = "agent"
+    var serialNumber: String? = "0"
     func with(_ update: (inout Self) -> Void) -> Self {
         var value = self
         update(&value)
