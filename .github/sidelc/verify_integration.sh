@@ -57,6 +57,8 @@ require 'enum AppleAnisetteLoginPolicy' 'SideStore/Core/Anisette/AnisetteProvide
 require 'AppleLogin.iloaderADI.v3' 'SideStore/Core/Anisette/AnisetteProvider.swift'
 require 'static let userAgent = "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0"' 'SideStore/Core/Anisette/AnisetteProvider.swift'
 require 'defaults.disableAnisetteRotation = false' 'SideStore/Core/Anisette/AnisetteProvider.swift'
+require '"capp": "Xcode"' 'Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift'
+require 'remoteADI.v3' 'AltStore/Core/Components/Keychain.swift'
 require 'AppleLogin.rotation.v4' 'SideStore/Core/Anisette/AnisetteProvider.swift'
 require 'Anisette candidates:' 'SideStore/Core/Anisette/AnisetteProvider.swift'
 reject 'candidates.sorted' 'SideStore/Core/Anisette/AnisetteProvider.swift'

@@ -6,7 +6,10 @@ remove the corresponding hunks and rerun the integration checks.
 
 ## Login
 
-- The remote sign-in path follows iLoader 2.4.7 (isideload 1.0.1). GrandSlam
+- The remote sign-in path follows iLoader 2.4.8 (isideload 1.0.2).
+  Interactive login uses a v3 record and the updated client metadata for
+  GrandSlam and 2FA. A v2 record remains eligible for refresh only while
+  active and before a successful v3 login. GrandSlam
   carries the same serial in HTTP headers and client data. A separate Keychain
   record holds the new identifier and ADI. It remains pending until successful
   authentication, so an upgrade alone does not invalidate an existing session.

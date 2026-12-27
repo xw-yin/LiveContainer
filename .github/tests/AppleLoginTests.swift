@@ -11,6 +11,7 @@ final class Keychain {
     var identifier: String?
     var adiPb: String?
     var remoteADI: Data?
+    var previousRemoteADI: Data?
 }
 actor TestConfig {
     // ADI_STORAGE_SOURCE
@@ -124,6 +125,8 @@ struct Requests {
         sample.serialNumber = serial
         let headers = factory.gsaHeaders(sample)
         check(headers["X-Apple-I-SRL-NO"] == serial)
+        check(headers["X-Apple-Client-App-Name"] == "Xcode")
+        check(headers["X-Apple-I-Client-Bundle-Id"] == "com.apple.dt.Xcode")
         sample.serialNumber = "TEST"
         check(factory.gsaHeaders(sample)["X-Apple-I-SRL-NO"] == "TEST")
         let id = UUID()
@@ -140,6 +143,14 @@ struct Requests {
         config.anisetteAdiBlob = "legacyBlob"
         try config.saveRemoteState(state)
         check(config.anisetteIdentifier == "legacy" && config.anisetteAdiBlob == "legacyBlob")
+        var old = AppleAnisetteLoginPolicy.State(identifier: UUID(), serial: serial, blob: Data([2]), active: false)
+        Keychain.shared.previousRemoteADI = try JSONEncoder().encode(old)
+        check(config.activeRemoteState == nil)
+        old.active = true
+        Keychain.shared.previousRemoteADI = try JSONEncoder().encode(old)
+        check(config.activeRemoteState == old && config.remoteState == state)
+        check(config.anisetteIdentifier == old.identifier.uuidString)
+        check(config.anisetteAdiBlob == old.blob.base64EncodedString())
         sample.deviceID = id.uuidString
         try config.activateRemoteState(for: sample)
         check(config.remoteState?.active == false)
@@ -150,12 +161,15 @@ struct Requests {
         config.anisetteAdiBlob = "import"
         config.anisetteIdentifier = "imported"
         check(config.remoteState == nil && config.anisetteAdiBlob == "import")
+        check(config.activeRemoteState == nil && Keychain.shared.previousRemoteADI == nil)
         let phone = try factory.phoneRequest(phone: "2", mode: "sms")
         check(phone.httpMethod == "PUT")
         check(phone.value(forHTTPHeaderField: "Content-Type") == "application/json")
         let body = try JSONSerialization.jsonObject(with: phone.httpBody!) as! [String: Any]
         check((body["phoneNumber"] as? [String: Int])?["id"] == 2)
         for request in [phone, factory.trustedDeviceRequest()] {
+            check(request.value(forHTTPHeaderField: "X-Apple-Client-App-Name") == "Xcode")
+            check(request.value(forHTTPHeaderField: "X-Apple-I-Client-Bundle-Id") == "com.apple.dt.Xcode")
             let executor = Requests()
             _ = try await executor.run(request)
             check(executor.session.requests.count == 2)
