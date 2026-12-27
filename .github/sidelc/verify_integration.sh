@@ -191,12 +191,18 @@ for page in 'AltStore/News/NewsViewController.swift' 'AltStore/My Apps/MyAppsVie
     reject 'applyHorizontalMargins(from:' "$page"
     reject 'UIView.contentMargins(from:' "$page"
     require 'UIView.listMargins(from:' "$page"
+    require 'self.collectionView.configureBrowseMargins()' "$page"
+    require 'self.collectionView.applyBrowseInsets(from: self.view,' "$page"
+    require 'self.applyPhoneTitleMargin()' "$page"
 done
 require 'layout.sectionInset.left = 0' 'AltStore/News/NewsViewController.swift'
 require 'layout.sectionInset.right = 0' 'AltStore/News/NewsViewController.swift'
 require 'let horizontalInset: CGFloat = 0' 'AltStore/My Apps/InstalledAppsCollectionHeaderView.swift'
 require 'return (0, 0)' 'AltStore/Extensions/UIView+ContentMargins.swift'
 require 'return .wifiDirect' 'SideStore/Core/DeviceApi/MinimuxerWrapper.swift'
+require 'if cellularMode && mode == .localVPN' 'SideStore/Core/DeviceApi/MinimuxerWrapper.swift'
+require 'if mode == .wifiDirect { return .notReachable(' 'Dependencies/minimuxer/Sources/MinimuxerError.swift'
+require 'isWifiDirectReachable ? false : await tcpProbe(overridePeerIp)' 'Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift'
 require 'case wifiDirect' 'Dependencies/minimuxer/Sources/MinimuxerApi.swift'
 # Upstream margin system (iPad sidebar) with the fork's phone landscape cap.
 require 'static func contentMargins(from reference: UIView)' 'AltStore/Extensions/UIView+ContentMargins.swift'
