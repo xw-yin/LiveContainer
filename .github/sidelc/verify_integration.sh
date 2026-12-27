@@ -203,6 +203,7 @@ require 'return .wifiDirect' 'SideStore/Core/DeviceApi/MinimuxerWrapper.swift'
 require 'if cellularMode && mode == .localVPN' 'SideStore/Core/DeviceApi/MinimuxerWrapper.swift'
 require 'if mode == .wifiDirect { return .notReachable(' 'Dependencies/minimuxer/Sources/MinimuxerError.swift'
 require 'isWifiDirectReachable ? false : await tcpProbe(overridePeerIp)' 'Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift'
+require 'Wi-Fi direct timed out.' 'SideStore/Core/Operations/PipelineRunner.swift'
 require 'case wifiDirect' 'Dependencies/minimuxer/Sources/MinimuxerApi.swift'
 # Upstream margin system (iPad sidebar) with the fork's phone landscape cap.
 require 'static func contentMargins(from reference: UIView)' 'AltStore/Extensions/UIView+ContentMargins.swift'
