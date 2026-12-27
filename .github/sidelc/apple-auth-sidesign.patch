@@ -1,29 +1,3 @@
-diff --git a/Sources/Anisette/AnisetteDataManager.swift b/Sources/Anisette/AnisetteDataManager.swift
-index 1ae36e8..affc3d3 100644
---- a/Sources/Anisette/AnisetteDataManager.swift
-+++ b/Sources/Anisette/AnisetteDataManager.swift
-@@ -442,9 +442,18 @@ public final class AnisetteDataManager: @unchecked Sendable {
-         if case .remote(let serverURL) = resolvedMode {
-             if headers?.clientInfo == nil || headers?.clientInfo == Constants.Anisette.defaultClientInfo {
-                 if let info = try? await RemoteAnisetteDataProvider(serverURL: serverURL).fetchClientInfo() {
--                    clientInfo = info.clientInfo
--                    userAgent = info.userAgent
--                    debugLog("[AnisetteDataManager] Using dynamically negotiated client_info from \(serverURL.absoluteString): \(clientInfo)")
-+                    // Only adopt a Windows advertisement. Community servers
-+                    // mostly advertise Mac identities over Android CoreADI
-+                    // data, which GrandSlam rejects with HTTP 503; keep the
-+                    // local Windows default instead of negotiating down.
-+                    let advertised = info.clientInfo.lowercased()
-+                    if advertised.contains("windows"), !advertised.contains("mac"), !advertised.contains("android") {
-+                        clientInfo = info.clientInfo
-+                        userAgent = info.userAgent
-+                        debugLog("[AnisetteDataManager] Using dynamically negotiated client_info from \(serverURL.absoluteString): \(clientInfo)")
-+                    } else {
-+                        debugLog("[AnisetteDataManager] Ignoring non-Windows client_info from \(serverURL.absoluteString); keeping Windows identity")
-+                    }
-                 }
-             }
-         }
 diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPortal/Authentication.swift
 index 0ce00cd..01edbeb 100644
 --- a/Sources/DeveloperPortal/Authentication.swift

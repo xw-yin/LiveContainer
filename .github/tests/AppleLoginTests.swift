@@ -4,6 +4,18 @@ import FoundationNetworking
 #endif
 
 // ANISETTE_POLICY_SOURCE
+enum RemoteLoginFailure: Error { case storage }
+typealias ALTAnisetteData = AnisetteData
+final class Keychain {
+    static let shared = Keychain()
+    var identifier: String?
+    var adiPb: String?
+    var remoteADI: Data?
+    var previousRemoteADI: Data?
+}
+actor TestConfig {
+    // ADI_STORAGE_SOURCE
+}
 // CERTIFICATE_POLICY_SOURCE
 // REQUEST_POLICY_SOURCE
 
@@ -81,11 +93,10 @@ struct Requests {
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<Pixel 7> <Android;14>"))
         check(AppleAnisetteLoginPolicy.isLegacyIdentity("<PC> <Windows;6.2(0,0);9200>"))
         check(!AppleAnisetteLoginPolicy.isLegacyIdentity(current.clientInfo))
-        // Device->Apple provisioning throttles must stop server rotation:
-        // SPIM/PTM never reach the Anisette server.
-        check(AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("HTTP error (503): Apple SPIM endpoint returned HTTP 503"))
-        check(AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("HTTP error (401): Apple PTM/TK endpoint returned HTTP 401"))
-        check(!AppleAnisetteLoginPolicy.isAppleProvisioningThrottle("请求超时。"))
+        var recovery = AppleAnisetteLoginPolicy.Recovery()
+        check(!recovery.consume(hasStoredBlob: false))
+        check(recovery.consume(hasStoredBlob: true))
+        check(!recovery.consume(hasStoredBlob: true))
 
         check(SigningCertificateIdentity.preferredSerials(running: "AA", active: "BB", portal: ["aa", "bb"]) == ["AA", "BB"])
         check(SigningCertificateIdentity.preferredSerials(running: "REVOKED", active: "BB", portal: ["bb"]) == ["BB"])
@@ -105,15 +116,60 @@ struct Requests {
             check(AppleLoginRequestPolicy.retryDelay(statusCode: status, attempt: 0, retryAfter: "Wed, 21 Oct 2026 07:28:00 GMT") == nil)
         }
         let factory = Requests()
-        let headers = factory.gsaHeaders(AnisetteData())
+        let serial = AppleAnisetteLoginPolicy.serialNumber(nil)
+        check(serial == "C02000000000")
+        check(AppleAnisetteLoginPolicy.serialNumber("0") == serial)
+        check(AppleAnisetteLoginPolicy.serialNumber("  ") == serial)
+        check(AppleAnisetteLoginPolicy.serialNumber("TEST") == "TEST")
+        var sample = AnisetteData()
+        sample.serialNumber = serial
+        let headers = factory.gsaHeaders(sample)
+        check(headers["X-Apple-I-SRL-NO"] == serial)
+        check(headers["X-Apple-Client-App-Name"] == "Xcode")
+        check(headers["X-Apple-I-Client-Bundle-Id"] == "com.apple.dt.Xcode")
+        sample.serialNumber = "TEST"
+        check(factory.gsaHeaders(sample)["X-Apple-I-SRL-NO"] == "TEST")
+        let id = UUID()
+        let state = AppleAnisetteLoginPolicy.State(identifier: id, serial: serial, blob: Data([1]), active: false)
+        let restored = try JSONDecoder().decode(AppleAnisetteLoginPolicy.State.self, from: JSONEncoder().encode(state))
+        check(restored == state)
+        check(restored.matchingBlob(identifier: id, serial: serial) == Data([1]))
+        check(restored.matchingBlob(identifier: UUID(), serial: serial) == nil)
+        check(restored.matchingBlob(identifier: id, serial: "TEST") == nil)
         check(headers["X-MMe-Client-Info"] == AppleAnisetteLoginPolicy.clientInfo)
         check(headers["User-Agent"] == AppleAnisetteLoginPolicy.userAgent)
+        let config = TestConfig()
+        config.anisetteIdentifier = "legacy"
+        config.anisetteAdiBlob = "legacyBlob"
+        try config.saveRemoteState(state)
+        check(config.anisetteIdentifier == "legacy" && config.anisetteAdiBlob == "legacyBlob")
+        var old = AppleAnisetteLoginPolicy.State(identifier: UUID(), serial: serial, blob: Data([2]), active: false)
+        Keychain.shared.previousRemoteADI = try JSONEncoder().encode(old)
+        check(config.activeRemoteState == nil)
+        old.active = true
+        Keychain.shared.previousRemoteADI = try JSONEncoder().encode(old)
+        check(config.activeRemoteState == old && config.remoteState == state)
+        check(config.anisetteIdentifier == old.identifier.uuidString)
+        check(config.anisetteAdiBlob == old.blob.base64EncodedString())
+        sample.deviceID = id.uuidString
+        try config.activateRemoteState(for: sample)
+        check(config.remoteState?.active == false)
+        sample.serialNumber = serial
+        try config.activateRemoteState(for: sample)
+        check(config.anisetteIdentifier == id.uuidString)
+        check(config.anisetteAdiBlob == state.blob.base64EncodedString())
+        config.anisetteAdiBlob = "import"
+        config.anisetteIdentifier = "imported"
+        check(config.remoteState == nil && config.anisetteAdiBlob == "import")
+        check(config.activeRemoteState == nil && Keychain.shared.previousRemoteADI == nil)
         let phone = try factory.phoneRequest(phone: "2", mode: "sms")
         check(phone.httpMethod == "PUT")
         check(phone.value(forHTTPHeaderField: "Content-Type") == "application/json")
         let body = try JSONSerialization.jsonObject(with: phone.httpBody!) as! [String: Any]
         check((body["phoneNumber"] as? [String: Int])?["id"] == 2)
         for request in [phone, factory.trustedDeviceRequest()] {
+            check(request.value(forHTTPHeaderField: "X-Apple-Client-App-Name") == "Xcode")
+            check(request.value(forHTTPHeaderField: "X-Apple-I-Client-Bundle-Id") == "com.apple.dt.Xcode")
             let executor = Requests()
             _ = try await executor.run(request)
             check(executor.session.requests.count == 2)

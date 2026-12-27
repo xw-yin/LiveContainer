@@ -24,13 +24,13 @@ jobs:
     # a push build from the sidestore_revision bump commit. They build the same
     # thing, so cancel the earlier one instead of running two macOS builds.
     concurrency:
-      group: livecontainer-build
+      group: livecontainer-build-wifi-direct
       cancel-in-progress: true
     runs-on: macos-26-intel
     env:
       scheme: LiveContainer
       archive_path: archive
-      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '49162f0997be2f298324050cf4e9394b78ad7e09' }}
+      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '0ee0ec5d2f26b87a40d144dfe3e297f39e7a09c1' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
@@ -112,9 +112,9 @@ jobs:
           grep -Fq 'viewWillTransition(to size:' SideStoreBuild/AltStore/News/NewsViewController.swift
           grep -Fq 'contentInsetAdjustmentBehavior = .never' SideStoreBuild/AltStore/News/NewsViewController.swift
           grep -Fq 'layout.sectionInsetReference = .fromContentInset' SideStoreBuild/AltStore/News/NewsViewController.swift
-          grep -Fq 'applyHorizontalMargins(from:' SideStoreBuild/AltStore/News/NewsViewController.swift
+          grep -Fq 'applyListMargins(from:' SideStoreBuild/AltStore/News/NewsViewController.swift
           grep -Fq 'func refreshHorizontalMargins()' SideStoreBuild/AltStore/News/NewsViewController.swift
-          grep -Fq 'applyHorizontalMargins(from:' 'SideStoreBuild/AltStore/My Apps/MyAppsViewController.swift'
+          grep -Fq 'applyListMargins(from:' 'SideStoreBuild/AltStore/My Apps/MyAppsViewController.swift'
           grep -Fq 'UIDevice.current.userInterfaceIdiom == .phone' SideStoreBuild/AltStore/Extensions/UIView+ContentMargins.swift
           grep -Fq 'layout.sectionInsetReference = .fromContentInset' 'SideStoreBuild/AltStore/My Apps/MyAppsViewController.swift'
           grep -Fq 'section.contentInsets' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
