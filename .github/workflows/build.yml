@@ -30,7 +30,7 @@ jobs:
     env:
       scheme: LiveContainer
       archive_path: archive
-      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '63ffb7e78ab0da6624ccfa7cec8c15dd714e22ae' }}
+      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '16ddd554646c9a8757eec2b9968bc67e27776be0' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
@@ -91,6 +91,7 @@ jobs:
           echo "Building SideStore revision: $sidestore_revision"
           git -C SideStoreBuild submodule update --init --recursive --depth 1
           bash "$GITHUB_WORKSPACE/.github/sidelc/apply_host_memory.sh" SideStoreBuild
+          python3 "$GITHUB_WORKSPACE/.github/tests/run_direct_endpoint_tests.py" SideStoreBuild
           python3 "$GITHUB_WORKSPACE/.github/tests/run_host_memory_tests.py" SideStoreBuild
           python3 "$GITHUB_WORKSPACE/.github/tests/run_apple_login_tests.py" SideStoreBuild
           "$GITHUB_WORKSPACE/.github/sidelc/verify_integration.sh" SideStoreBuild
