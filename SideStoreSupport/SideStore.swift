@@ -208,6 +208,13 @@ class RefreshHandler: NSObject, RefreshServer {
     }
     
     func finish(_ error: String?) {
+        // Let the current refresh finish before cleaning up its extension.
+        if let session = ext {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                guard let self, self.ext === session, self.c == nil, self.launchContinuation == nil else { return }
+                session._kill(9)
+            }
+        }
         if let error {
             c?.resume(throwing: NSError(domain: "SideStore", code: 1, userInfo: [NSLocalizedDescriptionKey: error]))
             c = nil
