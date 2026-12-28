@@ -5,6 +5,9 @@ import sys
 import tempfile
 
 src = (Path(sys.argv[1]) / "Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift").read_text()
+tunnels = src[src.index("    static func resolveCandidateTunnels"):src.index("    static func resolveCandidatePeers")]
+config = (Path(sys.argv[1]) / "SideStore/Views/Settings/Advanced/Connection/ConnectionConfig.swift").read_text()
+formatters = config[config.index("    var formattedTunnelIface"):config.index("extension UserDefaults")]
 order = src[src.index("    static func wifiDirectCandidates"):src.index("    private func resolveLocalVPNTunnel")]
 probe = src[src.index("    private func firstReachable"):src.index("    @discardableResult", src.index("    private func firstReachable"))]
 retry = src[src.index("    private var failedDirectPeers"):src.index("    private let lock")]
@@ -14,7 +17,12 @@ bonjour = (Path(sys.argv[1]) / "SideStore/Core/Bonjour/BonjourDiscoveryManager.s
 selection = bonjour[bonjour.index("                let preferred = isPreferredCandidate"):bonjour.index("                let exactMatch = matched.first")]
 fixture = """
 import Foundation
-struct V4 { let host: String }
+struct Config {
+    var tunnelIfaceIp, tunnelPeerIp, tunnelIfaceSubnetMask, tunnelPeerSubnetMask: String?
+    var useLocalVPN = true, wifiDirectEnabled = true, tunnelPeerReachable = false
+""" + formatters + """
+struct V4 { let host: String; let mask = "255.255.255.0" }
+typealias IPv4Info = V4
 struct Addresses { let v4: [V4]; let v6: [String] }
 class NetInfo: Hashable {
     let name: String, isUp: Bool, interfaceAddresses: Addresses
@@ -26,7 +34,10 @@ class NetInfo: Hashable {
     static func == (a: NetInfo, b: NetInfo) -> Bool { a === b }
     func hash(into h: inout Hasher) { h.combine(ObjectIdentifier(self)) }
 }
-final class TunnelNetInfo: NetInfo {}
+final class TunnelNetInfo: NetInfo {
+    enum Kind { case utun, other }
+    var tunnelType: Kind { name.hasPrefix("utun") ? .utun : .other }
+}
 func debugLog(_ line: String) {}
 struct ServicePort { let protocolType: Int; let port: UInt16 }
 enum NetworkUtils {
@@ -71,7 +82,7 @@ class Harness {
         retries += 1
         return ServicePort(protocolType: current.protocolType, port: 55555)
     }
-""" + order + probe + """
+""" + tunnels + order + probe + """
     func run() async {
         var selected: String?
         select(["en0"], requirePreferredCandidate: true, result: &selected)
@@ -91,6 +102,29 @@ class Harness {
             TunnelNetInfo("en3", ["192.0.2.6"]), NetInfo("lo0", ["127.0.0.1"])
         ])
         precondition(ips == ["192.0.2.1", "fe80::42%en0", "192.0.2.2", "192.0.2.3", "169.254.1.1"])
+        let dual = TunnelNetInfo("utun1", ["198.19.0.1"], ["fd00::2"])
+        let tunnels = Self.resolveCandidateTunnels(from: [
+            dual, TunnelNetInfo("utun0", ["192.0.2.2"]), TunnelNetInfo("utun2", [], ["fd00::1"]),
+            TunnelNetInfo("ipsec0", ["192.0.2.3"]), TunnelNetInfo("utun3", ["192.0.2.4"], up: false)
+        ])
+        precondition(tunnels.map { $0.name } == ["utun0", "utun1"])
+        let only6 = Self.wifiDirectCandidates(from: [NetInfo("en0", [], ["fe80::42"])])
+        func offline(_ addresses: [String]) -> DirectDisplay {
+            DirectDisplay(candidates: addresses, peer: nil, viaDirect: false, tunnel: nil,
+                          peerMask: nil, overrideReachable: false)
+        }
+        let down = offline(ips)
+        precondition(down.host == "192.0.2.1" && down.peer == nil && down != offline(only6))
+        var config = Config(tunnelIfaceIp: offline(only6).host)
+        precondition(config.formattedTunnelPeer == "fe80::42%en0" && config.tunnelPeerIp == nil)
+        config.wifiDirectEnabled = false
+        precondition(config.formattedTunnelPeer == nil)
+        config.wifiDirectEnabled = true
+        config.tunnelIfaceIp = offline([]).host
+        precondition(config.formattedTunnelPeer == nil && config.formattedTunnelIface == nil)
+        let vpn = DirectDisplay(candidates: ips, peer: "10.7.0.1", viaDirect: false,
+                                tunnel: dual.interfaceAddresses.v4.first, peerMask: "255.255.255.255", overrideReachable: false)
+        precondition(vpn.host == "198.19.0.1" && vpn.peer == "10.7.0.1" && vpn.mask != nil)
         let empty = await firstReachable([])
         precondition(empty == nil && retries == 0)
         let unavailable = await firstReachable(["192.0.2.1"])
