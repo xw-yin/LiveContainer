@@ -161,7 +161,8 @@ final class ShareExtensionViewModel: ObservableObject {
             let items = apps.filter { $0.isHidden == hidden }
             guard let sharedDefaults else { return items }
             let order = LCAppGridOrder(hidden: hidden, defaults: sharedDefaults, canWrite: false)
-            return order.restore(items, id: \.gridIdentifier)
+            return order.ordered(items, id: \.gridIdentifier, name: \.displayName,
+                                 launched: \.lastLaunched, installed: \.installationDate)
         }
 
         var visible = gridApps(hidden: false)
@@ -222,7 +223,9 @@ final class ShareExtensionViewModel: ObservableObject {
             isJITNeeded: appInfo["isJITNeeded"] as? Bool ?? false,
             containers: usableContainers,
             iconURL: iconURL(for: appURL),
-            isBuiltInSideStore: false
+            isBuiltInSideStore: false,
+            lastLaunched: appInfo["lastLaunched"] as? Date,
+            installationDate: appInfo["installationDate"] as? Date
         )
     }
 
@@ -253,7 +256,9 @@ final class ShareExtensionViewModel: ObservableObject {
             isJITNeeded: false,
             containers: [container],
             iconURL: builtInSideStoreIconURL(),
-            isBuiltInSideStore: true
+            isBuiltInSideStore: true,
+            lastLaunched: nil,
+            installationDate: nil
         )
     }
 

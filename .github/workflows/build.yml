@@ -62,6 +62,10 @@ jobs:
           "$RUNNER_TEMP/lc-deletion-tests"
           xcrun swiftc -swift-version 5 LiveContainerSwiftUI/Utilities/LCFileBrowser.swift .github/tests/LCFileBrowserTests.swift -o "$RUNNER_TEMP/lc-file-browser-tests"
           "$RUNNER_TEMP/lc-file-browser-tests"
+      - name: Test grid sorting and drag persistence
+        run: |
+          xcrun swiftc -swift-version 5 LiveContainerSwiftUI/Models/LCAppGridOrder.swift .github/tests/LCAppGridOrderTests.swift -o "$RUNNER_TEMP/lc-grid-tests"
+          "$RUNNER_TEMP/lc-grid-tests"
       - name: Set filetype_parameter
         id: filetype_parameter
         run: |

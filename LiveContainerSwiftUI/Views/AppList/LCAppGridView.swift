@@ -252,7 +252,7 @@ final class LCAppGrid: NSObject, UICollectionViewDataSource, UICollectionViewDel
                 groups[section].insert(app, at: target)
                 collectionView.moveItem(at: source, to: destination)
             }
-            controller?.sharedModel.gridOrder(hidden: section == 1).save(groups[section].compactMap { $0?.gridIdentifier })
+            controller?.didReorderGrid(hidden: section == 1, identifiers: groups[section].compactMap { $0?.gridIdentifier })
         }
         coordinator.drop(item.dragItem, toItemAt: destination)
     }

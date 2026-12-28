@@ -83,10 +83,8 @@ final class LCAppListViewController: UIViewController, LCAppModelDelegate, UISea
         }
         navigationItem.hidesSearchBarWhenScrolling = true
 
-        if !sharedModel.canEditAppGrid {
-            NotificationCenter.default.addObserver(self, selector: #selector(refreshSharedLayout),
-                                                   name: UIScene.didActivateNotification, object: nil)
-        }
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshSharedLayout),
+                                               name: UIScene.didActivateNotification, object: nil)
         grid.controller = self
         let collection = grid.collection
         // Search animates the top inset while the keyboard resizes the host.
@@ -153,7 +151,9 @@ final class LCAppListViewController: UIViewController, LCAppModelDelegate, UISea
 
         func results(_ apps: [LCAppModel], hidden: Bool) -> [LCAppModel] {
             let order = sharedModel.gridOrder(hidden: hidden)
-            let ordered = order.restore(apps, id: \.gridIdentifier)
+            let ordered = order.ordered(apps, id: \.gridIdentifier, name: \.displayName,
+                                        launched: { $0.appInfo.lastLaunched },
+                                        installed: { $0.appInfo.installationDate })
             guard !query.isEmpty else { return ordered }
             return ordered.filter {
                 $0.displayName.localizedCaseInsensitiveContains(query) || $0.bundleIdentifier.localizedCaseInsensitiveContains(query)
@@ -224,8 +224,8 @@ final class LCAppListViewController: UIViewController, LCAppModelDelegate, UISea
         link.accessibilityLabel = "lc.appList.openLink".loc
         var right = [link]
         if sharedModel.canEditAppGrid {
-            let edit = UIBarButtonItem(image: UIImage(systemName: "square.grid.2x2"), primaryAction: editLayoutAction())
-            edit.accessibilityLabel = "lc.appList.editLayout".loc
+            let edit = UIBarButtonItem(image: UIImage(systemName: "square.grid.2x2"), primaryAction: nil, menu: gridMenu())
+            edit.accessibilityLabel = "Sort by".loc + ", " + "lc.appList.editLayout".loc
             edit.isEnabled = canEditLayout && (!lastApps.isEmpty || (unlocked && !lastHiddenApps.isEmpty))
             right.insert(edit, at: 0)
         }
@@ -233,34 +233,60 @@ final class LCAppListViewController: UIViewController, LCAppModelDelegate, UISea
     }
 
     private func makeSideStoreItem() -> UIBarButtonItem {
-        let button = UIButton(type: .custom)
+        let button = UIButton(type: .system)
         button.accessibilityLabel = "SideStore"
         button.addAction(UIAction { [weak self] _ in
             LCUtils.openSideStore(delegate: self)
         }, for: .primaryActionTriggered)
 
-        let imageView = UIImageView(image: UIImage(systemName: "escape"))
-        imageView.transform = CGAffineTransform(rotationAngle: .pi)
-        imageView.tintColor = SharedModel.isLiquidGlassEnabled ? .label : button.tintColor
-        let side = min(32, UIFont.preferredFont(forTextStyle: .body, compatibleWith: traitCollection).lineHeight.rounded())
-        imageView.contentMode = .scaleAspectFit
-        imageView.clipsToBounds = true
-        imageView.translatesAutoresizingMaskIntoConstraints = false
-        button.addSubview(imageView)
+        // Match the previous SwiftUI .imageScale(.large) without resizing the glyph to a square.
+        let symbol = UIImage.SymbolConfiguration(textStyle: .body, scale: .large)
+        button.setPreferredSymbolConfiguration(symbol, forImageIn: .normal)
+        button.setImage(UIImage(systemName: "escape"), for: .normal)
+        button.imageView?.transform = CGAffineTransform(rotationAngle: .pi)
+        button.imageView?.adjustsImageSizeForAccessibilityContentSizeCategory = true
+        if SharedModel.isLiquidGlassEnabled { button.tintColor = .label }
+
         let height = button.heightAnchor.constraint(equalToConstant: 44)
         height.priority = .defaultHigh
         NSLayoutConstraint.activate([
             button.widthAnchor.constraint(equalToConstant: 44),
-            height,
-            imageView.centerXAnchor.constraint(equalTo: button.centerXAnchor),
-            imageView.centerYAnchor.constraint(equalTo: button.centerYAnchor),
-            imageView.widthAnchor.constraint(equalToConstant: side),
-            imageView.heightAnchor.constraint(equalToConstant: side)
+            height
         ])
         return UIBarButtonItem(customView: button)
     }
 
-    func editLayoutAction() -> UIAction {
+    private func gridMenu() -> UIMenu {
+        let order = sharedModel.gridOrder(hidden: false)
+        let selected = order.sort
+        let actions = LCAppGridOrder.Sort.allCases.map { mode in
+            let title: String
+            switch mode {
+            case .defaultOrder: title = "lc.common.default".loc
+            case .alphabetical: title = "lc.appList.sort.alphabetical".loc
+            case .reverseAlphabetical: title = "lc.appList.sort.reverseAlphabetical".loc
+            case .lastLaunched: title = "lc.appList.sort.lastLaunched".loc
+            case .installationDate: title = "lc.appList.sort.installationDate".loc
+            case .custom: title = "lc.appList.sort.custom".loc
+            }
+            return UIAction(title: title, state: mode == selected ? .on : .off) { [weak self] _ in
+                guard let self, self.canEditLayout else { return }
+                order.select(mode)
+                self.refresh()
+            }
+        }
+        let sorting = UIMenu(title: "Sort by".loc, options: [.displayInline, .singleSelection], children: actions)
+        return UIMenu(children: [sorting, editLayoutAction()])
+    }
+
+    func didReorderGrid(hidden: Bool, identifiers: [String]) {
+        let order = sharedModel.gridOrder(hidden: hidden)
+        let wasAutomatic = order.sort != .custom
+        order.saveManualOrder(identifiers)
+        if wasAutomatic && !isEditing { updateToolbar() }
+    }
+
+    private func editLayoutAction() -> UIAction {
         UIAction(title: "lc.appList.editLayout".loc, image: UIImage(systemName: "square.grid.2x2")) { [weak self] _ in
             self?.setEditing(true, animated: true)
         }

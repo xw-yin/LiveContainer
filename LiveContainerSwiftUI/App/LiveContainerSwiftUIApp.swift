@@ -67,9 +67,9 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
         }
         
         let model = DataManager.shared.model
-        model.apps = model.gridOrder(hidden: false).restore(tempApps, id: \.gridIdentifier)
+        model.apps = tempApps
         model.arm32EmuApps = tempArm32EmuApps
-        model.hiddenApps = model.gridOrder(hidden: true).restore(tempHiddenApps, id: \.gridIdentifier)
+        model.hiddenApps = tempHiddenApps
         if let tempURLSchemes {
             UserDefaults.lcShared().set(Array(tempURLSchemes), forKey: "LCGuestURLSchemes")
         }

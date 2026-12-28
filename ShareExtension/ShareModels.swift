@@ -63,6 +63,8 @@ struct ShareApp: Identifiable, Hashable {
     let containers: [ShareContainer]
     let iconURL: URL?
     let isBuiltInSideStore: Bool
+    let lastLaunched: Date?
+    let installationDate: Date?
 
     var gridIdentifier: String {
         LCAppGridOrder.identifier(bundleID: bundleIdentifier, relativePath: relativeBundlePath)
