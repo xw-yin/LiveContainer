@@ -24,13 +24,13 @@ jobs:
     # a push build from the sidestore_revision bump commit. They build the same
     # thing, so cancel the earlier one instead of running two macOS builds.
     concurrency:
-      group: livecontainer-build-wifi-direct
+      group: livecontainer-build
       cancel-in-progress: true
     runs-on: macos-26-intel
     env:
       scheme: LiveContainer
       archive_path: archive
-      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '71753ae50a3a03b74b6fa5e3459d1ddde36f3197' }}
+      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || 'd23847307590a7aad4dd0318f11b868bbec0dbfe' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
