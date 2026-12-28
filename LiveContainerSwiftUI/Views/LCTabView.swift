@@ -34,7 +34,6 @@ struct LCTabView: View {
                     .tag(tab.id)
             }
         }
-        .downloadAlert(helper: downloadHelper)
         .environmentObject(downloadHelper)
         .alert("lc.common.error".loc, isPresented: $errorShow){
             Button("lc.common.ok".loc, action: {
@@ -47,7 +46,6 @@ struct LCTabView: View {
         }
         .sheet(isPresented: $showHiddenAppsPage) {
             LCAppListView()
-                .downloadAlert(helper: downloadHelper)
                 .environmentObject(downloadHelper)
         }
         .sheet(isPresented: $crashReportShow) {

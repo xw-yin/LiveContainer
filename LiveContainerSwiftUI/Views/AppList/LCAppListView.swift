@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Combine
 
 // The tab bar and the optional Apps sheet both host the same UIKit navigation stack.
 struct LCAppListView: UIViewControllerRepresentable {
@@ -43,6 +44,8 @@ final class LCAppListViewController: UIViewController, LCAppModelDelegate, UISea
             updateToolbar()
         }
     }
+    private let downloadRing = DownloadRingView(frame: CGRect(x: 0, y: 0, width: 28, height: 28))
+    private var downloadCancellable: AnyCancellable?
     var exportTemporaryDirectory: URL?
     weak var webController: UIViewController?
 
@@ -95,6 +98,20 @@ final class LCAppListViewController: UIViewController, LCAppModelDelegate, UISea
         view.addSubview(collection)
         setContentScrollView(collection, for: .top)
         installProgress.isHidden = !installing
+        downloadRing.onTap = { [weak self] in
+            // The ring replaces the old download popup; tapping it is
+            // the cancel affordance the popup used to provide.
+            if self?.downloadHelper.isDownloading == true {
+                self?.downloadHelper.cancel()
+            }
+        }
+        downloadCancellable = downloadHelper.$downloadProgress
+            .combineLatest(downloadHelper.$isDownloading)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] progress, isDownloading in
+                guard let self else { return }
+                self.downloadRing.progress = isDownloading ? progress : -1
+            }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -195,9 +212,10 @@ final class LCAppListViewController: UIViewController, LCAppModelDelegate, UISea
         var left = [UIBarButtonItem]()
         if sharedModel.multiLCStatus != 2 {
             if installing {
-                let spinner = UIActivityIndicatorView(style: .medium)
-                spinner.startAnimating()
-                left.append(UIBarButtonItem(customView: spinner))
+                // "+" becomes a ring: download progress while
+                // downloading, spinning arc while installing.
+                downloadRing.progress = downloadHelper.isDownloading ? downloadHelper.downloadProgress : -1
+                left.append(UIBarButtonItem(customView: downloadRing))
             } else {
                 let menu = UIMenu(children: [
                     UIAction(title: "lc.appList.installFromIpa".loc, image: UIImage(systemName: "doc.badge.plus")) { [weak self] _ in

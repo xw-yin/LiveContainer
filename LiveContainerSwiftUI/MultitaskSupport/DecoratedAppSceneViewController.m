@@ -418,13 +418,40 @@
         }
     } else {
         _terminatedScreenShown = YES;
-        UILabel *label = [[UILabel alloc] initWithFrame:self.view.bounds];
-        label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        // The guest died (e.g. jetsam while backgrounded): re-clamp the
+        // window into the safe area first, since the host may have
+        // rotated/resized while it was away, then pin the terminated
+        // label to the content area with constraints. The old bare
+        // frame + autoresizing label inserted at index 0 of the stack
+        // view ended up under the window bar / wrongly sized after
+        // rotation and resize, so the stopped window looked broken.
+        if(!self.isMaximized) {
+            self.view.frame = [self clampFrameToSafeArea:self.view.frame];
+        }
+        UILabel *label = [[UILabel alloc] init];
+        label.translatesAutoresizingMaskIntoConstraints = NO;
         label.lineBreakMode = NSLineBreakByWordWrapping;
         label.numberOfLines = 0;
         label.text = NSLocalizedString(@"lc.multitaskAppWindow.appTerminated", @"");
         label.textAlignment = NSTextAlignmentCenter;
-        [self.view insertSubview:label atIndex:0];
+        label.textColor = UIColor.secondaryLabelColor;
+        label.userInteractionEnabled = NO;
+        [self.view addSubview:label];
+        BOOL bottomBar = [NSUserDefaults.lcSharedDefaults boolForKey:@"LCMultitaskBottomWindowBar"];
+        [NSLayoutConstraint activateConstraints:@[
+            [label.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+            [label.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+            bottomBar
+                ? [label.topAnchor constraintEqualToAnchor:self.view.topAnchor constant:16]
+                : [label.topAnchor constraintEqualToAnchor:self.navigationBar.bottomAnchor constant:16],
+            bottomBar
+                ? [label.bottomAnchor constraintEqualToAnchor:self.navigationBar.topAnchor constant:-16]
+                : [label.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor constant:-16],
+        ]];
+        [self.view bringSubviewToFront:self.navigationBar];
+        if(self.resizeHandle) {
+            [self.view bringSubviewToFront:self.resizeHandle];
+        }
     }
 }
 

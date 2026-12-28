@@ -49,22 +49,31 @@ import SideStoreSupport
     // identifier and move finished files into the shared app-group
     // cache SideStore checks on its next download attempt.
     // needs proper testing on device (kill-and-reopen recovery).
-    private var backgroundDownloadCompletionHandler: (() -> Void)?
-    private lazy var backgroundDownloadReceiver = BackgroundDownloadReceiver { [weak self] in
-        let handler = self?.backgroundDownloadCompletionHandler
-        self?.backgroundDownloadCompletionHandler = nil
-        if let handler {
-            DispatchQueue.main.async(execute: handler)
+    private var backgroundDownloadCompletionHandlers: [String: () -> Void] = [:]
+    private lazy var backgroundDownloadReceivers: [String: BackgroundDownloadReceiver] = [
+        BackgroundDownloadReceiver.sessionIdentifier: makeReceiver(
+            identifier: BackgroundDownloadReceiver.sessionIdentifier, filePrefix: ""),
+        // LiveContainer's own URL-install downloads (DownloadHelper).
+        DownloadHelper.sessionIdentifier: makeReceiver(
+            identifier: DownloadHelper.sessionIdentifier, filePrefix: "lc-"),
+    ]
+
+    private func makeReceiver(identifier: String, filePrefix: String) -> BackgroundDownloadReceiver {
+        BackgroundDownloadReceiver(sessionIdentifier: identifier, filePrefix: filePrefix) { [weak self] in
+            let handler = self?.backgroundDownloadCompletionHandlers.removeValue(forKey: identifier)
+            if let handler {
+                DispatchQueue.main.async(execute: handler)
+            }
         }
     }
 
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
-        guard identifier == BackgroundDownloadReceiver.sessionIdentifier else {
+        guard let receiver = backgroundDownloadReceivers[identifier] else {
             completionHandler()
             return
         }
-        backgroundDownloadCompletionHandler = completionHandler
-        backgroundDownloadReceiver.activate()
+        backgroundDownloadCompletionHandlers[identifier] = completionHandler
+        receiver.activate()
     }
     
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
@@ -122,15 +131,19 @@ public class ViewAppIntentHandler: NSObject, ViewAppIntentHandling
 final class BackgroundDownloadReceiver: NSObject, URLSessionDownloadDelegate {
     static let sessionIdentifier = "com.SideStore.SideStore.background-download"
 
+    private let identifier: String
+    private let filePrefix: String
     private let onFinishEvents: () -> Void
     private lazy var session: URLSession = {
-        let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
+        let configuration = URLSessionConfiguration.background(withIdentifier: identifier)
         configuration.sessionSendsLaunchEvents = true
         configuration.isDiscretionary = false
         return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
     }()
 
-    init(onFinishEvents: @escaping () -> Void) {
+    init(sessionIdentifier: String, filePrefix: String, onFinishEvents: @escaping () -> Void) {
+        self.identifier = sessionIdentifier
+        self.filePrefix = filePrefix
         self.onFinishEvents = onFinishEvents
         super.init()
     }
@@ -153,7 +166,7 @@ final class BackgroundDownloadReceiver: NSObject, URLSessionDownloadDelegate {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
         let hex = digest.map { String(format: "%02x", $0) }.joined()
-        let destination = directory.appendingPathComponent(hex + ".ipa")
+        let destination = directory.appendingPathComponent(filePrefix + hex + ".ipa")
         try? FileManager.default.removeItem(at: destination)
         try? FileManager.default.moveItem(at: location, to: destination)
     }
