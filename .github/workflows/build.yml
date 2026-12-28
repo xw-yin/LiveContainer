@@ -30,7 +30,7 @@ jobs:
     env:
       scheme: LiveContainer
       archive_path: archive
-      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '16ddd554646c9a8757eec2b9968bc67e27776be0' }}
+      sidestore_revision: ${{ github.event.inputs.sidestore_revision || github.event.client_payload.sidestore_revision || '71753ae50a3a03b74b6fa5e3459d1ddde36f3197' }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
@@ -119,10 +119,10 @@ jobs:
           grep -Fq 'UIDevice.current.userInterfaceIdiom == .phone' SideStoreBuild/AltStore/Extensions/UIView+ContentMargins.swift
           grep -Fq 'layout.sectionInsetReference = .fromContentInset' 'SideStoreBuild/AltStore/My Apps/MyAppsViewController.swift'
           grep -Fq 'section.contentInsets' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
-          grep -Fq 'contentInsetsReference = .safeArea' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
+          grep -Fq 'contentInsetsReference = .none' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
           grep -Fq 'viewWillTransition(to size:' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
           grep -Fq 'setCollectionViewLayout(self.makeLayout(), animated: false)' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
-          grep -Fq 'applyHorizontalMargins(from:' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
+          grep -Fq 'cell.applyListMargins(from:' SideStoreBuild/AltStore/Sources/SourcesViewController.swift
           grep -Fq 'layoutSection.contentInsets' SideStoreBuild/AltStore/Sources/AddSourceViewController.swift
           grep -Fq 'autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"' SideStoreBuild/AltStore/Settings/Settings.storyboard
           grep -Fq 'self.insetView.leadingAnchor.constraint(equalTo: self.safeAreaLayoutGuide.leadingAnchor, constant: 16)' SideStoreBuild/AltStore/Settings/InsetGroupTableViewCell.swift
