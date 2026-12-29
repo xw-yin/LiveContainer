@@ -214,6 +214,9 @@ reject 'LockdowndForwarder' 'Dependencies/minimuxer/Sources/Services/DeviceConne
 require 'plain direct unreachable, falling back to loopback tunnel' 'Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift'
 require 'reloadPairingForWifiDirectToggle' 'SideStore/Core/DeviceApi/MinimuxerWrapper.swift'
 require 'classic lockdown pairing record is invalid' 'SideStore/Core/Pairing/PairingFileManager.swift'
+require 'return [.rppairing, .lockdown]' 'SideStore/Views/Settings/Advanced/PairingFile/PairingFileManagementViewModel.swift'
+require 'lockdownRecordStatus()' 'SideStore/Views/Settings/Advanced/Connection/ConnectionConfigView.swift'
+require 'bridge100' 'Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift'
 # Upstream margin system (iPad sidebar) with the fork's phone landscape cap.
 require 'static func contentMargins(from reference: UIView)' 'AltStore/Extensions/UIView+ContentMargins.swift'
 require 'UIDevice.current.userInterfaceIdiom == .phone' 'AltStore/Extensions/UIView+ContentMargins.swift'
