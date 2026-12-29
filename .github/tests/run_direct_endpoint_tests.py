@@ -39,6 +39,7 @@ final class TunnelNetInfo: NetInfo {
     var tunnelType: Kind { name.hasPrefix("utun") ? .utun : .other }
 }
 func debugLog(_ line: String) {}
+struct DirectCandidate: Equatable, Sendable { let ip: String; let iface: String }
 struct ServicePort { let protocolType: Int; let port: UInt16 }
 enum NetworkUtils {
     static func testTCP(ip: String, port: UInt16, timeoutMs: Int) -> Bool {
