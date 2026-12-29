@@ -40,6 +40,8 @@ final class TunnelNetInfo: NetInfo {
 }
 func debugLog(_ line: String) {}
 struct DirectCandidate: Equatable, Sendable { let ip: String; let iface: String }
+final class LockdowndFakeUsbmuxd { var port: UInt16 = 0; func stop() {} }
+enum LockdowndDirect { static func classify(_ err: Int32) -> String { "" }; static func probe(sourceV4: String, timeoutMs: Int) -> Int32 { 0 } }
 struct ServicePort { let protocolType: Int; let port: UInt16 }
 enum NetworkUtils {
     static func testTCP(ip: String, port: UInt16, timeoutMs: Int) -> Bool {
