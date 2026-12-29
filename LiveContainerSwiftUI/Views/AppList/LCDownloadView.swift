@@ -98,6 +98,10 @@ public final class DownloadHelper : ObservableObject {
                 }
                 if self.continuation != nil {
                     self.continuation = nil
+                    // Same-identifier background sessions must not pile
+                    // up across downloads; invalidate once finished.
+                    self.session?.finishTasksAndInvalidate()
+                    self.session = nil
                     c.resume()
                 }
             }), delegateQueue: .main)
@@ -123,6 +127,8 @@ public final class DownloadHelper : ObservableObject {
         continuation = nil
         downloadTask?.cancel()
         downloadTask = nil
+        session?.invalidateAndCancel()
+        session = nil
         if let currentURL, let cached = Self.cachedDownloadURL(for: currentURL) {
             try? FileManager.default.removeItem(at: cached)
         }

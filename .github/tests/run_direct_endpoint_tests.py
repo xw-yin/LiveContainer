@@ -50,7 +50,6 @@ func select(_ matched: [String], requirePreferredCandidate: Bool, result: inout 
 """ + selection + """
     result = preferred ?? matched.first
 }
-final class LockdowndForwarder { let sourceV4 = "" }
 enum MinimuxerError: Error { case notReachable(String), invalid }
 enum Mode { case wifiDirect }
 extension Int { static let rppairing = 1 }

@@ -208,6 +208,12 @@ require 'if mode == .wifiDirect { return .notReachable(' 'Dependencies/minimuxer
 require 'isWifiDirectReachable ? false : await tcpProbe(overridePeerIp)' 'Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift'
 require 'Wi-Fi direct timed out.' 'SideStore/Core/Operations/PipelineRunner.swift'
 require 'case wifiDirect' 'Dependencies/minimuxer/Sources/MinimuxerApi.swift'
+# lockdownd direct is plain-connect only: a 127.0.0.1 forwarder endpoint
+# can never carry FFI service connections (fixed/dynamic ports).
+reject 'LockdowndForwarder' 'Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift'
+require 'plain direct unreachable, falling back to loopback tunnel' 'Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift'
+require 'reloadPairingForWifiDirectToggle' 'SideStore/Core/DeviceApi/MinimuxerWrapper.swift'
+require 'classic lockdown pairing record is invalid' 'SideStore/Core/Pairing/PairingFileManager.swift'
 # Upstream margin system (iPad sidebar) with the fork's phone landscape cap.
 require 'static func contentMargins(from reference: UIView)' 'AltStore/Extensions/UIView+ContentMargins.swift'
 require 'UIDevice.current.userInterfaceIdiom == .phone' 'AltStore/Extensions/UIView+ContentMargins.swift'
