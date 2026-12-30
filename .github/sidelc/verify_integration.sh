@@ -212,6 +212,7 @@ require 'case wifiDirect' 'Dependencies/minimuxer/Sources/MinimuxerApi.swift'
 # to the own LAN address times out, and the FFI TcpProvider cannot take
 # socket options; Connect requests carry dynamic service ports.
 require 'bound-if direct unreachable, falling back to loopback tunnel' 'Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift'
+require 'lockdowndDirectSourceSnapshot' 'Dependencies/minimuxer/Sources/MinimuxerImpl.swift'
 require 'IPV6_BOUND_IF' 'Dependencies/minimuxer/Sources/Services/LockdowndDirect.swift'
 require 'makeLockdownProvider' 'Dependencies/minimuxer/DeviceGateway/idevice/IdeviceGateway.swift'
 require 'reloadPairingForWifiDirectToggle' 'SideStore/Core/DeviceApi/MinimuxerWrapper.swift'
