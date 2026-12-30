@@ -220,6 +220,11 @@ require 'classic lockdown pairing record is invalid' 'SideStore/Core/Pairing/Pai
 require 'return [.rppairing, .lockdown]' 'SideStore/Views/Settings/Advanced/PairingFile/PairingFileManagementViewModel.swift'
 require 'lockdownRecordStatus()' 'SideStore/Views/Settings/Advanced/Connection/ConnectionConfigView.swift'
 require 'bridge100' 'Dependencies/minimuxer/Sources/Services/DeviceConnectionManager.swift'
+require 'QueryType' 'Dependencies/minimuxer/Sources/Services/LockdowndDirect.swift'
+require 'com.apple.mobile.lockdown' 'Dependencies/minimuxer/Sources/Services/LockdowndDirect.swift'
+require 'mappedWildcard' 'Dependencies/minimuxer/Sources/Services/LockdowndDirect.swift'
+require 'transport: .coreDevice' 'Dependencies/minimuxer/Sources/RefreshTransportPolicy.swift'
+require 'await self.network.refreshEndpoint()' 'Dependencies/minimuxer/Sources/MinimuxerImpl.swift'
 # Upstream margin system (iPad sidebar) with the fork's phone landscape cap.
 require 'static func contentMargins(from reference: UIView)' 'AltStore/Extensions/UIView+ContentMargins.swift'
 require 'UIDevice.current.userInterfaceIdiom == .phone' 'AltStore/Extensions/UIView+ContentMargins.swift'

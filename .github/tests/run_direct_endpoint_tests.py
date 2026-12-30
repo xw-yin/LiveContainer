@@ -25,10 +25,11 @@ struct V4 { let host: String; let mask = "255.255.255.0" }
 typealias IPv4Info = V4
 struct Addresses { let v4: [V4]; let v6: [String] }
 class NetInfo: Hashable {
-    let name: String, isUp: Bool, interfaceAddresses: Addresses
-    init(_ name: String, _ v4: [String], _ v6: [String] = [], up: Bool = true) {
+    let name: String, isUp: Bool, isPointToPoint: Bool, interfaceAddresses: Addresses
+    init(_ name: String, _ v4: [String], _ v6: [String] = [], up: Bool = true, p2p: Bool = false) {
         self.name = name
         self.isUp = up
+        self.isPointToPoint = p2p
         self.interfaceAddresses = Addresses(v4: v4.map { V4(host: $0) }, v6: v6)
     }
     static func == (a: NetInfo, b: NetInfo) -> Bool { a === b }
@@ -102,7 +103,8 @@ class Harness {
             NetInfo("en0", ["192.0.2.1", "192.0.2.1"], ["fe80::42"]),
             NetInfo("bridge100", ["192.0.2.2"]), NetInfo("en1", ["192.0.2.3"]),
             NetInfo("en4", ["169.254.1.1"]), NetInfo("utun0", ["192.0.2.4"]), NetInfo("en2", ["192.0.2.5"], up: false),
-            TunnelNetInfo("en3", ["192.0.2.6"]), NetInfo("lo0", ["127.0.0.1"])
+            TunnelNetInfo("en3", ["192.0.2.6"]), NetInfo("ap1", ["192.0.2.7"]),
+            NetInfo("en5", ["192.0.2.8"], p2p: true), NetInfo("lo0", ["127.0.0.1"])
         ])
         precondition(ips == ["192.0.2.1", "fe80::42%en0", "192.0.2.2", "192.0.2.3", "169.254.1.1"])
         let dual = TunnelNetInfo("utun1", ["198.19.0.1"], ["fd00::2"])
