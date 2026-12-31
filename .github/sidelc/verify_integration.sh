@@ -225,6 +225,9 @@ require 'com.apple.mobile.lockdown' 'Dependencies/minimuxer/Sources/Services/Loc
 require 'mappedWildcard' 'Dependencies/minimuxer/Sources/Services/LockdowndDirect.swift'
 require 'transport: .coreDevice' 'Dependencies/minimuxer/Sources/RefreshTransportPolicy.swift'
 require 'await self.network.refreshEndpoint()' 'Dependencies/minimuxer/Sources/MinimuxerImpl.swift'
+require 'fileprivate static let optionalKeys: Set<String>' 'Dependencies/minimuxer/Common/PairingFile.swift'
+require 'if code == 1 || isTransientServiceFailureMessage(msg)' 'Dependencies/minimuxer/DeviceGateway/idevice/IdeviceGateway.swift'
+require 'PairingFileManager.shared.migratePairingFilesIfNeeded()' 'SideStore/MaintenanceManager.swift'
 # Upstream margin system (iPad sidebar) with the fork's phone landscape cap.
 require 'static func contentMargins(from reference: UIView)' 'AltStore/Extensions/UIView+ContentMargins.swift'
 require 'UIDevice.current.userInterfaceIdiom == .phone' 'AltStore/Extensions/UIView+ContentMargins.swift'
