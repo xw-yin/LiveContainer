@@ -237,7 +237,7 @@ final class LCAppGrid: NSObject, UICollectionViewDataSource, UICollectionViewDel
         let section = source.section
         groups[section].remove(at: source.item)
         groups[section].insert(app, at: destination.item)
-        controller?.sharedModel.gridOrder(hidden: section == 1).save(groups[section].compactMap { $0?.gridIdentifier })
+        controller?.didReorderGrid(hidden: section == 1, identifiers: groups[section].compactMap { $0?.gridIdentifier })
     }
 
     // Keep the drag local. Neither hidden app metadata nor a launch URL goes on the pasteboard.
