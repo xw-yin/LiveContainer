@@ -60,7 +60,7 @@ struct LCAppGridOrder {
         select(.custom)
     }
 
-    private func restore<T>(_ apps: [T], id: (T) -> String) -> [T] {
+    func restore<T>(_ apps: [T], id: (T) -> String) -> [T] {
         let saved = defaults.stringArray(forKey: key)
         // Older list builds stored visible and hidden identifiers in a single array.
         let manual = saved ?? defaults.stringArray(forKey: "LCCustomSortOrder")
